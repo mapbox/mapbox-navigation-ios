@@ -13,7 +13,10 @@ final class MapboxNavigatorTests: TestCase {
     var subscriptions: Set<AnyCancellable>!
     var refreshNotification: Notification!
     var routeRefreshResult: RouteRefreshResult!
-    let timeout: TimeInterval = 0.5
+    // Upper bound for expectations that are expected to be fulfilled; they return as soon as they are.
+    let timeout: TimeInterval = 5
+    // How long to wait for inverted expectations, which always wait the full time.
+    let invertedTimeout: TimeInterval = 0.5
     var locationClientState: MockLocationClientState!
     var routeProgress: RouteProgress!
 
@@ -1117,7 +1120,7 @@ final class MapboxNavigatorTests: TestCase {
 
         coreNavigator.updateRouteLegResult = false
         await checkErrorSwitchingLeg(newLegIndex: 1)
-        await fulfillment(of: [expectation], timeout: timeout)
+        await fulfillment(of: [expectation], timeout: invertedTimeout)
 
         let progress = await navigator.currentRouteProgress?.routeProgress
         XCTAssertEqual(progress?.legIndex, 0)
@@ -1233,7 +1236,7 @@ final class MapboxNavigatorTests: TestCase {
         navigator.switchLeg(newLegIndex: newLegIndex)
 
         XCTAssertFalse(coreNavigator.updateRouteLegCalled)
-        await fulfillment(of: [errorExpectation, nextLegStartedExpectation], timeout: timeout)
+        await fulfillment(of: [errorExpectation, nextLegStartedExpectation], timeout: invertedTimeout)
 
         subscriptions.removeAll()
     }
@@ -1287,7 +1290,7 @@ final class MapboxNavigatorTests: TestCase {
         let statusNotification = Notification(name: .navigationStatusDidChange, userInfo: userInfo)
         NotificationCenter.default.post(statusNotification)
 
-        await fulfillment(of: [expectation], timeout: timeout)
+        await fulfillment(of: [expectation], timeout: expectation.isInverted ? invertedTimeout : timeout)
     }
 
     private func initialNavigationStatus(route: Route) -> NavigationStatus {

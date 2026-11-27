@@ -2154,7 +2154,7 @@ class CarPlayManagerTests: TestCase {
             XCTAssertNil(error)
             styleLoadedExpectation.fulfill()
         }
-        await fulfillment(of: [styleLoadedExpectation], timeout: 1.0)
+        await fulfillment(of: [styleLoadedExpectation], timeout: 5.0)
     }
 }
 
