@@ -185,7 +185,11 @@ public final class DefaultRouteCalloutViewProvider: RouteCalloutViewProvider {
                 mapStyleConfig: mapStyleConfig
             )
 
-            let viewHolder = RouteCalloutViewContainer(view: calloutView) { config in
+            let viewHolder = RouteCalloutViewContainer(
+                view: calloutView,
+                allowedRouteOffsetRange: data.deviationOffset?.previewCalloutOffsetRange
+                    ?? RouteCalloutViewContainer.defaultAllowedRouteOffsetRange
+            ) { config in
                 calloutView.anchor = config.anchor
             }
             return viewHolder
@@ -218,21 +222,40 @@ public final class DefaultRouteCalloutViewProvider: RouteCalloutViewProvider {
                 mapStyleConfig: mapStyleConfig
             )
 
-            var allowedRouteOffsetRange = RouteCalloutViewContainer.defaultAllowedRouteOffsetRange
-            if let deviationOffset = data.deviationOffset {
-                let upper = min(deviationOffset + 0.05, 1.0)
-                let lower = min(deviationOffset + 0.01, upper - 0.01)
-                allowedRouteOffsetRange = lower...upper
-            }
-
             let viewHolder = RouteCalloutViewContainer(
                 view: calloutView,
-                allowedRouteOffsetRange: allowedRouteOffsetRange
+                allowedRouteOffsetRange: data.deviationOffset?.activeGuidanceCalloutOffsetRange
+                    ?? RouteCalloutViewContainer.defaultAllowedRouteOffsetRange
             ) { config in
                 calloutView.anchor = config.anchor
             }
             return viewHolder
         }
+    }
+}
+
+/// Where an alternative route's callout may be placed, given the fraction of the route at which the
+/// alternative deviates from the main route.
+///
+/// Alternatives share the road before the fork with the main route, so both ranges start just past
+/// the fork; otherwise the map may place the callout on that shared road, next to the other routes'
+/// callouts.
+extension Double {
+    /// Route preview: from just past the fork to at least 80% of the route.
+    /// The long range lets the map move callouts apart when several alternatives fork at the same place,
+    /// and away from map areas covered by UI.
+    var previewCalloutOffsetRange: ClosedRange<Double> {
+        let lower = self + 0.01
+        let upper = min(max(0.8, lower + 0.01), 1.0)
+        return min(lower, upper - 0.01)...upper
+    }
+
+    /// Active guidance: a short range right after the fork, so the callout marks where the
+    /// alternative leaves the current route.
+    var activeGuidanceCalloutOffsetRange: ClosedRange<Double> {
+        let upper = min(self + 0.05, 1.0)
+        let lower = min(self + 0.01, upper - 0.01)
+        return lower...upper
     }
 }
 
