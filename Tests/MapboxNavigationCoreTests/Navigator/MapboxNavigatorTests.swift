@@ -706,8 +706,7 @@ final class MapboxNavigatorTests: TestCase {
             alternativeRoutes: [.mock()]
         )
         mockAlternativesRoutesDataParser()
-        await navigator.startActiveGuidance(with: originalRoutes, startLegIndex: 0)
-        await waitForRouteProgressUpdate()
+        await startActiveGuidanceAndWaitForState(with: originalRoutes, startLegIndex: 0)
 
         let refreshedDirectionsRoute = Route.mock(legs: [refreshedLeg])
         let refreshedRoute = RouteInterfaceMock(
@@ -733,8 +732,7 @@ final class MapboxNavigatorTests: TestCase {
             alternativeRoutes: [.mock(alternativeRoute: .mock(legs: [.mock(name: "alternative")]))]
         )
         mockAlternativesRoutesDataParser()
-        await navigator.startActiveGuidance(with: originalRoutes, startLegIndex: 0)
-        await waitForRouteProgressUpdate()
+        await startActiveGuidanceAndWaitForState(with: originalRoutes, startLegIndex: 0)
 
         let refreshedDirectionsRoute = Route.mock(legs: [refreshedLeg])
         let refreshedRoute = RouteInterfaceMock(
@@ -767,8 +765,7 @@ final class MapboxNavigatorTests: TestCase {
             alternativeRoutes: [.mock()]
         )
         mockAlternativesRoutesDataParser()
-        await navigator.startActiveGuidance(with: originalRoutes, startLegIndex: 1)
-        await waitForRouteProgressUpdate()
+        await startActiveGuidanceAndWaitForState(with: originalRoutes, startLegIndex: 1)
         Environment.switchEnvironment(to: .live)
 
         let refreshedDirectionsRoute = Route.mock(legs: [refreshedLeg])
@@ -1355,7 +1352,7 @@ final class MapboxNavigatorTests: TestCase {
 
         navigator.didRefreshAnnotations(notification)
 
-        await fulfillment(of: [startedExpectation, refreshedExpectation], timeout: 2)
+        await fulfillment(of: [startedExpectation, refreshedExpectation], timeout: timeout)
     }
 
     private func makeRefreshNotification(
