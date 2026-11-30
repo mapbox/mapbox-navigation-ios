@@ -1,5 +1,20 @@
 # Changes to the Mapbox Navigation SDK for iOS
 
+## 3.37.0-rc.1
+
+### Packaging
+
+* MapboxNavigationCore now requires [MapboxMaps v11.37.0-rc.1](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.37.0-rc.1)
+* MapboxNavigationCore now requires [MapboxNavigationNative v324.37.0-rc.1](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.37.0-rc.1)
+
+### CarPlay
+
+* Fixed incomplete cleanup of CarPlay route and POI preview state after cancellation, a return to browsing, or a template presentation failure. Repeated route or POI previews now update the presented preview template instead of pushing a new one; templates pushed above the preview are popped, as before.
+
+### User interface
+
+* Added experimental `NavigationViewController.stopsActiveGuidanceOnDismiss`. Set it to `false` to keep Active Guidance running when a `NavigationViewController` is dismissed, popped or deallocated, for example while `CarPlayNavigationViewController` still presents it. Defaults to `true`. Access it by importing MapboxNavigationUIKit with `@_spi(ExperimentalMapboxAPI) import MapboxNavigationUIKit`.
+
 ## 3.36.0
 
 ### Packaging
