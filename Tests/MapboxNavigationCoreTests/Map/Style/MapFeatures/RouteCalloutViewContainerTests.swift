@@ -61,6 +61,37 @@ class RouteCalloutViewContainerTests: BaseTestCase {
         XCTAssertEqual(annotation.annotatedFeature, .layerFeature(layerId: Self.layerID))
     }
 
+    @MainActor
+    func testTapHandlerOnReusedNonInteractiveViewRestoresInteraction() {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        let container = RouteCalloutViewContainer(view: view) { _ in }
+
+        _ = container.makeViewAnnotation(for: route, fallbackLayerId: Self.layerID, anchors: [], onTap: {})
+        XCTAssertTrue(view.isUserInteractionEnabled)
+        XCTAssertEqual(view.gestureRecognizers?.count, 1)
+
+        _ = container.makeViewAnnotation(for: route, fallbackLayerId: Self.layerID, anchors: [], onTap: {})
+        XCTAssertTrue(view.isUserInteractionEnabled)
+        XCTAssertEqual(view.gestureRecognizers?.count, 1)
+
+        _ = container.makeViewAnnotation(for: route, fallbackLayerId: Self.layerID, anchors: [])
+        XCTAssertFalse(view.isUserInteractionEnabled)
+        XCTAssertTrue(view.gestureRecognizers?.isEmpty ?? true)
+    }
+
+    @MainActor
+    func testTapHandlerOnReusedInteractiveViewKeepsInteraction() {
+        let view = UIView()
+        let container = RouteCalloutViewContainer(view: view) { _ in }
+
+        _ = container.makeViewAnnotation(for: route, fallbackLayerId: Self.layerID, anchors: [], onTap: {})
+        _ = container.makeViewAnnotation(for: route, fallbackLayerId: Self.layerID, anchors: [])
+
+        XCTAssertTrue(view.isUserInteractionEnabled)
+        XCTAssertTrue(view.gestureRecognizers?.isEmpty ?? true)
+    }
+
     private func container(
         allowedRouteOffsetRange: ClosedRange<Double> = RouteCalloutViewContainer.defaultAllowedRouteOffsetRange,
         placement: RouteCalloutViewContainer.Placement? = nil
