@@ -9,7 +9,10 @@ import Turf
 /// You do not create instances of this class directly. Instead, you receive route leg objects as part of route objects
 /// when you request directions using the `Directions.calculate(_:completionHandler:)` method.
 public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
-    public var foreignMembers: JSONObject = [:]
+    public var foreignMembers: JSONObject {
+        get { deferred.read(plain: { $0.foreignMembers }, native: { $0.foreignMembers }) }
+        set { mutateDeferredFields { $0.foreignMembers = newValue } }
+    }
 
     /// Foreign attribute arrays associated with this leg.
     ///
@@ -18,7 +21,10 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// round-tripped to the `annotation` property in JSON.
     ///
     /// For non-attribute-related foreign members, use the ``foreignMembers`` property.
-    public var attributesForeignMembers: JSONObject = [:]
+    public var attributesForeignMembers: JSONObject {
+        get { deferred.read(plain: { $0.attributesForeignMembers }, native: { $0.attributesForeignMembers }) }
+        set { mutateDeferredFields { $0.attributesForeignMembers = newValue } }
+    }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case source
@@ -56,18 +62,30 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
         typicalTravelTime: TimeInterval? = nil,
         profileIdentifier: ProfileIdentifier
     ) {
-        self.steps = steps
+        self.init(
+            deferred: .plain(DeferredFields(steps: steps)),
+            name: name,
+            distance: distance,
+            expectedTravelTime: expectedTravelTime,
+            typicalTravelTime: typicalTravelTime,
+            profileIdentifier: profileIdentifier
+        )
+    }
+
+    init(
+        deferred: Deferred,
+        name: String,
+        distance: Turf.LocationDistance,
+        expectedTravelTime: TimeInterval,
+        typicalTravelTime: TimeInterval?,
+        profileIdentifier: ProfileIdentifier
+    ) {
+        self.deferred = deferred
         self.name = name
         self.distance = distance
         self.expectedTravelTime = expectedTravelTime
         self.typicalTravelTime = typicalTravelTime
         self.profileIdentifier = profileIdentifier
-
-        self.segmentDistances = nil
-        self.expectedSegmentTravelTimes = nil
-        self.segmentSpeeds = nil
-        self.segmentCongestionLevels = nil
-        self.segmentNumericCongestionLevels = nil
     }
 
     /// Creates a route leg from a decoder.
@@ -93,36 +111,33 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
             throw DirectionsCodingError.missingOptions
         }
 
+        var fields = DeferredFields()
         if let admins = try container.decodeIfPresent([AdministrativeRegion].self, forKey: .administrativeRegions) {
-            self.administrativeRegions = admins
-            self.steps = try RouteStep.decode(
+            fields.administrativeRegions = admins
+            fields.steps = try RouteStep.decode(
                 from: container.superDecoder(forKey: .steps),
-                administrativeRegions: administrativeRegions!
+                administrativeRegions: admins
             )
         } else {
-            self.steps = try container.decode([RouteStep].self, forKey: .steps)
+            fields.steps = try container.decode([RouteStep].self, forKey: .steps)
         }
 
         if let attributes = try container.decodeIfPresent(Attributes.self, forKey: .annotation) {
-            self.attributes = attributes
-            self.attributesForeignMembers = attributes.foreignMembers
+            fields.segmentDistances = attributes.segmentDistances
+            fields.expectedSegmentTravelTimes = attributes.expectedSegmentTravelTimes
+            fields.segmentSpeeds = attributes.segmentSpeeds
+            fields.segmentCongestionLevels = attributes.segmentCongestionLevels
+            fields.segmentNumericCongestionLevels = attributes.segmentNumericCongestionLevels
+            fields.segmentMaximumSpeedLimits = attributes.segmentMaximumSpeedLimits
+            fields.trafficTendencies = attributes.trafficTendencies
+            fields.attributesForeignMembers = attributes.foreignMembers
         }
 
-        if let incidents = try container.decodeIfPresent([Incident].self, forKey: .incidents) {
-            self.incidents = incidents
-        }
-
-        if let notifications = try container.decodeIfPresent([RouteNotification].self, forKey: .notifications) {
-            self.notifications = notifications
-        }
-
-        if let closures = try container.decodeIfPresent([Closure].self, forKey: .closures) {
-            self.closures = closures
-        }
-
-        if let viaWaypoints = try container.decodeIfPresent([SilentWaypoint].self, forKey: .viaWaypoints) {
-            self.viaWaypoints = viaWaypoints
-        }
+        fields.incidents = try container.decodeIfPresent([Incident].self, forKey: .incidents)
+        fields.notifications = try container.decodeIfPresent([RouteNotification].self, forKey: .notifications)
+        fields.closures = try container.decodeIfPresent([Closure].self, forKey: .closures)
+        fields.viaWaypoints = try container.decodeIfPresent([SilentWaypoint].self, forKey: .viaWaypoints)
+        self.deferred = .plain(fields)
 
         if let roadCameras = try container.decodeIfPresent([RoadCamera].self, forKey: .roadCameras) {
             self.roadCameras = roadCameras
@@ -199,7 +214,9 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// This array is empty if the original ``RouteOptions`` object’s ``DirectionsOptions/includesSteps`` property is
     /// set to
     /// `false`.
-    public let steps: [RouteStep]
+    public var steps: [RouteStep] {
+        deferred.read(plain: { $0.steps }, native: { $0.steps })
+    }
 
     /// The ranges of each step’s segments within the overall leg.
     ///
@@ -209,12 +226,16 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// This array is empty if the original ``RouteOptions`` object’s ``DirectionsOptions/includesSteps`` property is
     /// set to
     /// `false`.
-    public private(set) lazy var segmentRangesByStep: [Range<Int>] = {
+    public var segmentRangesByStep: [Range<Int>] {
+        segmentRangesCache.value { Self.segmentRanges(of: steps) }
+    }
+
+    private static func segmentRanges(of steps: [RouteStep]) -> [Range<Int>] {
         var segmentRangesByStep: [Range<Int>] = []
         var currentStepStartIndex = 0
         for step in steps {
-            if let coordinates = step.shape?.coordinates {
-                let stepCoordinateCount = step.maneuverType == .arrive ? 0 : coordinates.dropLast().count
+            if let coordinateCount = step.shapeCoordinateCount {
+                let stepCoordinateCount = step.maneuverType == .arrive ? 0 : max(coordinateCount - 1, 0)
                 let currentStepEndIndex = currentStepStartIndex.advanced(by: stepCoordinateCount)
                 segmentRangesByStep.append(currentStepStartIndex..<currentStepEndIndex)
                 currentStepStartIndex = currentStepEndIndex
@@ -223,7 +244,7 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
             }
         }
         return segmentRangesByStep
-    }()
+    }
 
     // MARK: Getting Per-Segment Attributes Along the Leg
 
@@ -231,7 +252,10 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// This property is set if the ``DirectionsOptions/attributeOptions`` property contains
     /// ``AttributeOptions/distance``.
-    public var segmentDistances: [Turf.LocationDistance]?
+    public var segmentDistances: [Turf.LocationDistance]? {
+        get { deferred.read(plain: { $0.segmentDistances }, native: { $0.segmentDistances }) }
+        set { mutateDeferredFields { $0.segmentDistances = newValue } }
+    }
 
     /// An array containing the expected travel time (measured in seconds) between each coordinate in the route leg
     /// geometry.
@@ -241,7 +265,10 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// This property is set if the ``DirectionsOptions/attributeOptions`` property contains
     /// ``AttributeOptions/expectedTravelTime``.
-    public var expectedSegmentTravelTimes: [TimeInterval]?
+    public var expectedSegmentTravelTimes: [TimeInterval]? {
+        get { deferred.read(plain: { $0.expectedSegmentTravelTimes }, native: { $0.expectedSegmentTravelTimes }) }
+        set { mutateDeferredFields { $0.expectedSegmentTravelTimes = newValue } }
+    }
 
     /// An array containing the expected average speed (measured in meters per second) between each coordinate in the
     /// route leg geometry.
@@ -250,7 +277,10 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// traffic congestion (if the profile identifier is set to ``ProfileIdentifier/automobileAvoidingTraffic``).
     ///
     /// This property is set if the ``DirectionsOptions/attributeOptions`` property contains ``AttributeOptions/speed``.
-    public var segmentSpeeds: [LocationSpeed]?
+    public var segmentSpeeds: [LocationSpeed]? {
+        get { deferred.read(plain: { $0.segmentSpeeds }, native: { $0.segmentSpeeds }) }
+        set { mutateDeferredFields { $0.segmentSpeeds = newValue } }
+    }
 
     /// An array containing the traffic congestion level along each road segment in the route leg geometry.
     ///
@@ -260,7 +290,10 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// This property is set if the ``DirectionsOptions/attributeOptions`` property contains
     /// ``AttributeOptions/congestionLevel``.
-    public var segmentCongestionLevels: [CongestionLevel]?
+    public var segmentCongestionLevels: [CongestionLevel]? {
+        get { deferred.read(plain: { $0.segmentCongestionLevels }, native: { $0.segmentCongestionLevels }) }
+        set { mutateDeferredFields { $0.segmentCongestionLevels = newValue } }
+    }
 
     /// An array containing the traffic congestion level along each road segment in the route leg geometry in numeric
     /// form.
@@ -274,7 +307,11 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     ///  This property is set if the ``DirectionsOptions/attributeOptions`` property contains
     /// ``AttributeOptions/numericCongestionLevel``.
-    public var segmentNumericCongestionLevels: [NumericCongestionLevel?]?
+    public var segmentNumericCongestionLevels: [NumericCongestionLevel?]? {
+        get { deferred.read(plain: { $0.segmentNumericCongestionLevels }, native: { $0.segmentNumericCongestionLevels })
+        }
+        set { mutateDeferredFields { $0.segmentNumericCongestionLevels = newValue } }
+    }
 
     /// An array containing the maximum speed limit along each road segment along the route leg’s shape.
     ///
@@ -288,16 +325,25 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// This property is set if the ``DirectionsOptions/attributeOptions`` property contains
     /// ``AttributeOptions/maximumSpeedLimit``.
-    public var segmentMaximumSpeedLimits: [Measurement<UnitSpeed>?]?
+    public var segmentMaximumSpeedLimits: [Measurement<UnitSpeed>?]? {
+        get { deferred.read(plain: { $0.segmentMaximumSpeedLimits }, native: { $0.segmentMaximumSpeedLimits }) }
+        set { mutateDeferredFields { $0.segmentMaximumSpeedLimits = newValue } }
+    }
 
     /// An array of ``RouteLeg/Closure`` objects describing live-traffic related closures that occur along the route.
     ///
     /// This information is only available for the `mapbox/driving-traffic` profile and when
     /// ``DirectionsOptions/attributeOptions`` property contains ``AttributeOptions/closures``.
-    public var closures: [Closure]?
+    public var closures: [Closure]? {
+        get { deferred.read(plain: { $0.closures }, native: { $0.closures }) }
+        set { mutateDeferredFields { $0.closures = newValue } }
+    }
 
     /// The tendency value conveys the changing state of traffic congestion (increasing, decreasing, constant etc).
-    public var trafficTendencies: [TrafficTendency]?
+    public var trafficTendencies: [TrafficTendency]? {
+        get { deferred.read(plain: { $0.trafficTendencies }, native: { $0.trafficTendencies }) }
+        set { mutateDeferredFields { $0.trafficTendencies = newValue } }
+    }
 
     /// The full collection of attributes along the leg.
     var attributes: Attributes {
@@ -313,13 +359,15 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
             )
         }
         set {
-            segmentDistances = newValue.segmentDistances
-            expectedSegmentTravelTimes = newValue.expectedSegmentTravelTimes
-            segmentSpeeds = newValue.segmentSpeeds
-            segmentCongestionLevels = newValue.segmentCongestionLevels
-            segmentNumericCongestionLevels = newValue.segmentNumericCongestionLevels
-            segmentMaximumSpeedLimits = newValue.segmentMaximumSpeedLimits
-            trafficTendencies = newValue.trafficTendencies
+            mutateDeferredFields { fields in
+                fields.segmentDistances = newValue.segmentDistances
+                fields.expectedSegmentTravelTimes = newValue.expectedSegmentTravelTimes
+                fields.segmentSpeeds = newValue.segmentSpeeds
+                fields.segmentCongestionLevels = newValue.segmentCongestionLevels
+                fields.segmentNumericCongestionLevels = newValue.segmentNumericCongestionLevels
+                fields.segmentMaximumSpeedLimits = newValue.segmentMaximumSpeedLimits
+                fields.trafficTendencies = newValue.trafficTendencies
+            }
         }
     }
 
@@ -378,26 +426,38 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// Items are ordered by appearance, most recent one is at the beginning. This property is set to `nil` if no
     /// administrative region data is available.
     /// You can alse refer to ``Intersection/regionCode`` to get corresponding region string code.
-    public var administrativeRegions: [AdministrativeRegion]?
+    public var administrativeRegions: [AdministrativeRegion]? {
+        get { deferred.read(plain: { $0.administrativeRegions }, native: { $0.administrativeRegions }) }
+        set { mutateDeferredFields { $0.administrativeRegions = newValue } }
+    }
 
     /// Contains ``Incident``s data which occur during current ``RouteLeg``.
     ///
     /// Items are ordered by appearance, most recent one is at the beginning.
     /// This property is set to `nil` if incidents data is not available.
-    public var incidents: [Incident]?
+    public var incidents: [Incident]? {
+        get { deferred.read(plain: { $0.incidents }, native: { $0.incidents }) }
+        set { mutateDeferredFields { $0.incidents = newValue } }
+    }
 
     /// An array of ``RouteNotification`` objects describing warnings or constraint violations along the route.
     ///
     /// Notifications are available on `driving` and `driving-traffic` profiles when
     /// the `notifications` parameter is included in the request. This property is `nil` if no
     /// notification data is available.
-    public var notifications: [RouteNotification]?
+    public var notifications: [RouteNotification]? {
+        get { deferred.read(plain: { $0.notifications }, native: { $0.notifications }) }
+        set { mutateDeferredFields { $0.notifications = newValue } }
+    }
 
     /// Describes where a particular ``Waypoint`` passed to ``RouteOptions`` matches to the route along a ``RouteLeg``.
     ///
     /// The property is non-nil when for one or several ``Waypoint`` objects passed to ``RouteOptions`` have
     /// ``Waypoint/separatesLegs`` property set to `false`.
-    public var viaWaypoints: [SilentWaypoint]?
+    public var viaWaypoints: [SilentWaypoint]? {
+        get { deferred.read(plain: { $0.viaWaypoints }, native: { $0.viaWaypoints }) }
+        set { mutateDeferredFields { $0.viaWaypoints = newValue } }
+    }
 
     /// The route leg’s typical travel time, measured in seconds.
     ///
@@ -419,6 +479,9 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// ``RouteOptions`` object. This property reflects the primary mode of transportation used for the route leg.
     /// Individual steps along the route leg might use different modes of transportation as necessary.
     public let profileIdentifier: ProfileIdentifier
+
+    var deferred: Deferred
+    private let segmentRangesCache = SegmentRangesCache()
 
     /// The road cameras collection along the route leg.
     @_spi(ExperimentalMapboxAPI)
@@ -446,7 +509,7 @@ extension RouteLeg {
     public struct Closure: Codable, Equatable, ForeignMemberContainer, Sendable {
         public var foreignMembers: JSONObject = [:]
 
-        private enum CodingKeys: String, CodingKey {
+        enum CodingKeys: String, CodingKey, CaseIterable {
             case geometryIndexStart = "geometry_index_start"
             case geometryIndexEnd = "geometry_index_end"
         }
@@ -511,23 +574,127 @@ extension RouteLeg {
     public static func == (lhs: RouteLeg, rhs: RouteLeg) -> Bool {
         return lhs.source == rhs.source &&
             lhs.destination == rhs.destination &&
-            lhs.steps == rhs.steps &&
-            lhs.segmentDistances == rhs.segmentDistances &&
-            lhs.expectedSegmentTravelTimes == rhs.expectedSegmentTravelTimes &&
-            lhs.segmentSpeeds == rhs.segmentSpeeds &&
-            lhs.segmentCongestionLevels == rhs.segmentCongestionLevels &&
-            lhs.segmentNumericCongestionLevels == rhs.segmentNumericCongestionLevels &&
-            lhs.segmentMaximumSpeedLimits == rhs.segmentMaximumSpeedLimits &&
-            lhs.trafficTendencies == rhs.trafficTendencies &&
             lhs.name == rhs.name &&
             lhs.distance == rhs.distance &&
             lhs.expectedTravelTime == rhs.expectedTravelTime &&
-            lhs.administrativeRegions == rhs.administrativeRegions &&
-            lhs.incidents == rhs.incidents &&
-            lhs.notifications == rhs.notifications &&
-            lhs.viaWaypoints == rhs.viaWaypoints &&
             lhs.typicalTravelTime == rhs.typicalTravelTime &&
             lhs.profileIdentifier == rhs.profileIdentifier &&
-            lhs.roadCameras == rhs.roadCameras
+            lhs.roadCameras == rhs.roadCameras &&
+            lhs.deferredFieldsEqual(rhs)
+    }
+
+    /// Short-circuits when both are `.native` and `isKnownEqual(to:)` holds: same table in the same buffer, or
+    /// equal non-zero `hash` (0 means absent, so it never proves equality).
+    private func deferredFieldsEqual(_ other: RouteLeg) -> Bool {
+        if case .native(let lhs) = deferred, case .native(let rhs) = other.deferred, lhs.isKnownEqual(to: rhs) {
+            return true
+        }
+        return steps == other.steps &&
+            segmentDistances == other.segmentDistances &&
+            expectedSegmentTravelTimes == other.expectedSegmentTravelTimes &&
+            segmentSpeeds == other.segmentSpeeds &&
+            segmentCongestionLevels == other.segmentCongestionLevels &&
+            segmentNumericCongestionLevels == other.segmentNumericCongestionLevels &&
+            segmentMaximumSpeedLimits == other.segmentMaximumSpeedLimits &&
+            trafficTendencies == other.trafficTendencies &&
+            administrativeRegions == other.administrativeRegions &&
+            incidents == other.incidents &&
+            notifications == other.notifications &&
+            viaWaypoints == other.viaWaypoints
+    }
+}
+
+// MARK: - Deferred fields
+
+extension RouteLeg {
+    /// Deferred fields of a leg; a `.native` leg reads them from the buffer on first access.
+    /// Writes to stored properties, such as from `populate(waypoints:)` and `legSeparators`, keep the leg `.native`.
+    struct DeferredFields {
+        var steps: [RouteStep] = []
+        var segmentDistances: [Turf.LocationDistance]?
+        var expectedSegmentTravelTimes: [TimeInterval]?
+        var segmentSpeeds: [LocationSpeed]?
+        var segmentCongestionLevels: [CongestionLevel]?
+        var segmentNumericCongestionLevels: [NumericCongestionLevel?]?
+        var segmentMaximumSpeedLimits: [Measurement<UnitSpeed>?]?
+        var closures: [Closure]?
+        var trafficTendencies: [TrafficTendency]?
+        var administrativeRegions: [AdministrativeRegion]?
+        var incidents: [Incident]?
+        var notifications: [RouteNotification]?
+        var viaWaypoints: [SilentWaypoint]?
+        var foreignMembers: JSONObject = [:]
+        var attributesForeignMembers: JSONObject = [:]
+    }
+
+    enum Deferred {
+        case plain(DeferredFields)
+        case native(any RouteLegNativeDeferredFields)
+
+        func read<T>(plain: (DeferredFields) -> T, native: (any RouteLegNativeDeferredFields) -> T) -> T {
+            switch self {
+            case .plain(let plainFields): return plain(plainFields)
+            case .native(let nativeFields): return native(nativeFields)
+            }
+        }
+    }
+
+    @_spi(MapboxInternal)
+    public var isNativeBacked: Bool {
+        if case .native = deferred { return true }
+        return false
+    }
+
+    /// The first write to a field in ``DeferredFields`` turns a `.native` leg into `.plain`.
+    mutating func mutateDeferredFields(_ body: (inout DeferredFields) -> Void) {
+        var fields: DeferredFields = switch deferred {
+        case .plain(let plainFields): plainFields
+        case .native(let nativeFields): nativeFields.materialize()
+        }
+        // Drops `deferred`'s reference so that `body` mutates the arrays in place.
+        deferred = .plain(DeferredFields())
+        body(&fields)
+        deferred = .plain(fields)
+    }
+}
+
+/// Deferred fields of a leg backed by a native route object. Implemented next to the buffer readers so that
+/// the models do not depend on them.
+protocol RouteLegNativeDeferredFields: AnyObject, Sendable {
+    var steps: [RouteStep] { get }
+    var segmentDistances: [Turf.LocationDistance]? { get }
+    var expectedSegmentTravelTimes: [TimeInterval]? { get }
+    var segmentSpeeds: [LocationSpeed]? { get }
+    var segmentCongestionLevels: [CongestionLevel]? { get }
+    var segmentNumericCongestionLevels: [NumericCongestionLevel?]? { get }
+    var segmentMaximumSpeedLimits: [Measurement<UnitSpeed>?]? { get }
+    var closures: [RouteLeg.Closure]? { get }
+    var trafficTendencies: [TrafficTendency]? { get }
+    var administrativeRegions: [AdministrativeRegion]? { get }
+    var incidents: [Incident]? { get }
+    var notifications: [RouteNotification]? { get }
+    var viaWaypoints: [SilentWaypoint]? { get }
+    var foreignMembers: JSONObject { get }
+    var attributesForeignMembers: JSONObject { get }
+
+    /// Builds every deferred field, reusing the ones that are already cached.
+    func materialize() -> RouteLeg.DeferredFields
+
+    /// `true` only when equality is proven without reading fields; `false` means "unknown".
+    func isKnownEqual(to other: any RouteLegNativeDeferredFields) -> Bool
+}
+
+/// Caches the ranges derived from `steps`. Shared by copies of a leg, which is safe because `steps` has no setter.
+final class SegmentRangesCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ranges: [Range<Int>]?
+
+    func value(_ build: () -> [Range<Int>]) -> [Range<Int>] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let ranges { return ranges }
+        let built = build()
+        ranges = built
+        return built
     }
 }

@@ -4,6 +4,7 @@ struct Environment {
     var audioPlayerClient: AudioPlayerClient
     var routerClientProvider: RouterClientProvider
     var routeParserClient: RouteParserClient
+    var routeResponseConverterClient: RouteResponseConverterClient
     var speechSynthesizerClientProvider: SpeechSynthesizerClientProvider
 
     static func switchEnvironment(to environment: Environment) {
@@ -20,6 +21,7 @@ extension Environment {
         audioPlayerClient: .liveValue,
         routerClientProvider: .liveValue,
         routeParserClient: .liveValue,
+        routeResponseConverterClient: .liveValue,
         speechSynthesizerClientProvider: .liveValue
     )
 }

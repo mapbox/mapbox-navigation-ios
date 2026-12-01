@@ -16,7 +16,10 @@ public struct Route: DirectionsResult {
         case tollPrices = "toll_costs"
     }
 
-    public var shape: Turf.LineString?
+    public var shape: Turf.LineString? {
+        get { deferred.read(plain: { $0.shape }, native: { $0.shape }) }
+        set { mutateDeferredFields { $0.shape = newValue } }
+    }
 
     public var legs: [RouteLeg]
 
@@ -34,7 +37,12 @@ public struct Route: DirectionsResult {
 
     public var responseContainsSpeechLocale: Bool
 
-    public var foreignMembers: Turf.JSONObject = [:]
+    public var foreignMembers: Turf.JSONObject {
+        get { deferred.read(plain: { $0.foreignMembers }, native: { $0.foreignMembers }) }
+        set { mutateDeferredFields { $0.foreignMembers = newValue } }
+    }
+
+    var deferred: Deferred
 
     /// Initializes a route.
     /// - Parameters:
@@ -50,8 +58,24 @@ public struct Route: DirectionsResult {
         expectedTravelTime: TimeInterval,
         typicalTravelTime: TimeInterval? = nil
     ) {
+        self.init(
+            deferred: .plain(DeferredFields(shape: shape)),
+            legs: legs,
+            distance: distance,
+            expectedTravelTime: expectedTravelTime,
+            typicalTravelTime: typicalTravelTime
+        )
+    }
+
+    init(
+        deferred: Deferred,
+        legs: [RouteLeg],
+        distance: LocationDistance,
+        expectedTravelTime: TimeInterval,
+        typicalTravelTime: TimeInterval?
+    ) {
+        self.deferred = deferred
         self.legs = legs
-        self.shape = shape
         self.distance = distance
         self.expectedTravelTime = expectedTravelTime
         self.typicalTravelTime = typicalTravelTime
@@ -70,13 +94,15 @@ public struct Route: DirectionsResult {
         }
 
         let container = try decoder.container(keyedBy: DirectionsCodingKey.self)
-        self.tollPrices = try container.decodeIfPresent([TollPriceCoder].self, forKey: .route(.tollPrices))?
+        var fields = DeferredFields()
+        fields.tollPrices = try container.decodeIfPresent([TollPriceCoder].self, forKey: .route(.tollPrices))?
             .reduce(into: []) { $0.append(contentsOf: $1.tollPrices) }
         self.legs = try Self.decodeLegs(using: container, options: options)
         self.distance = try Self.decodeDistance(using: container)
         self.expectedTravelTime = try Self.decodeExpectedTravelTime(using: container)
         self.typicalTravelTime = try Self.decodeTypicalTravelTime(using: container)
-        self.shape = try Self.decodeShape(using: container)
+        fields.shape = try Self.decodeShape(using: container)
+        self.deferred = .plain(fields)
         self.speechLocale = try Self.decodeSpeechLocale(using: container)
         self.responseContainsSpeechLocale = try Self.decodeResponseContainsSpeechLocale(using: container)
 
@@ -100,7 +126,10 @@ public struct Route: DirectionsResult {
     /// List of calculated toll costs for this route.
     ///
     /// This property is set to `nil` unless request ``RouteOptions/includesTollPrices`` is set to `true`.
-    public var tollPrices: [TollPrice]?
+    public var tollPrices: [TollPrice]? {
+        get { deferred.read(plain: { $0.tollPrices }, native: { $0.tollPrices }) }
+        set { mutateDeferredFields { $0.tollPrices = newValue } }
+    }
 }
 
 extension Route: CustomStringConvertible {
@@ -123,8 +152,73 @@ extension Route: Equatable {
             lhs.speechLocale == rhs.speechLocale &&
             lhs.responseContainsSpeechLocale == rhs.responseContainsSpeechLocale &&
             lhs.legs == rhs.legs &&
-            lhs.shape == rhs.shape &&
-            lhs.tollPrices.map { Set($0) } == rhs.tollPrices
+            lhs.deferredFieldsEqual(rhs)
+    }
+
+    /// Short-circuits when both are `.native` and `isKnownEqual(to:)` holds: same table in the same buffer, or
+    /// equal non-zero `hash` (0 means absent, so it never proves equality).
+    private func deferredFieldsEqual(_ other: Route) -> Bool {
+        if case .native(let lhs) = deferred, case .native(let rhs) = other.deferred, lhs.isKnownEqual(to: rhs) {
+            return true
+        }
+        return shape == other.shape &&
+            tollPrices.map { Set($0) } == other.tollPrices
             .map { Set($0) } // comparing sets to mitigate items reordering caused by custom Coding impl.
     }
+}
+
+// MARK: - Deferred fields
+
+extension Route {
+    /// Deferred fields of a route; a `.native` route reads them from the buffer on first access.
+    /// Writes to stored properties, such as `legs` and scalars, keep the route `.native`.
+    struct DeferredFields {
+        var shape: Turf.LineString?
+        var tollPrices: [TollPrice]?
+        var foreignMembers: Turf.JSONObject = [:]
+    }
+
+    enum Deferred {
+        case plain(DeferredFields)
+        case native(any RouteNativeDeferredFields)
+
+        func read<T>(plain: (DeferredFields) -> T, native: (any RouteNativeDeferredFields) -> T) -> T {
+            switch self {
+            case .plain(let plainFields): return plain(plainFields)
+            case .native(let nativeFields): return native(nativeFields)
+            }
+        }
+    }
+
+    @_spi(MapboxInternal)
+    public var isNativeBacked: Bool {
+        if case .native = deferred { return true }
+        return false
+    }
+
+    /// The first write to a field in ``DeferredFields`` turns a `.native` route into `.plain`.
+    mutating func mutateDeferredFields(_ body: (inout DeferredFields) -> Void) {
+        var fields: DeferredFields = switch deferred {
+        case .plain(let plainFields): plainFields
+        case .native(let nativeFields): nativeFields.materialize()
+        }
+        // Drops `deferred`'s reference so that `body` mutates the value in place.
+        deferred = .plain(DeferredFields())
+        body(&fields)
+        deferred = .plain(fields)
+    }
+}
+
+/// Deferred fields of a route backed by a native route object. Implemented next to the buffer readers so that
+/// the models do not depend on them.
+protocol RouteNativeDeferredFields: AnyObject, Sendable {
+    var shape: Turf.LineString? { get }
+    var tollPrices: [TollPrice]? { get }
+    var foreignMembers: Turf.JSONObject { get }
+
+    /// Builds every deferred field, reusing the ones that are already cached.
+    func materialize() -> Route.DeferredFields
+
+    /// `true` only when equality is proven without reading fields; `false` means "unknown".
+    func isKnownEqual(to other: any RouteNativeDeferredFields) -> Bool
 }

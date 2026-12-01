@@ -70,9 +70,8 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
         ] in
             try Task.checkCancellation()
 
-            var result: Result<RouteResponse, DirectionsError>
-            var origin: RouterOrigin
-            (result, origin) = await sendableSelf.value.doRequest(options: sendableOptions.value)
+            let (result, origin, rawData): (Result<RouteResponse, DirectionsError>, RouterOrigin, Foundation.Data?) =
+                await sendableSelf.value.doRequest(options: sendableOptions.value)
 
             try Task.checkCancellation()
 
@@ -81,7 +80,8 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
                 guard let navigationRoutes = try? await NavigationRoutes(
                     routeResponse: routeResponse,
                     routeIndex: 0,
-                    responseOrigin: origin
+                    responseOrigin: origin,
+                    responseData: rawData
                 ) else {
                     throw DirectionsError.unableToRoute
                 }
@@ -107,9 +107,12 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
         ] in
             try Task.checkCancellation()
 
-            var result: Result<MapMatchingResponse, DirectionsError>
-            var origin: RouterOrigin
-            (result, origin) = await sendableSelf.value.doRequest(options: sendableOptions.value)
+            let (result, origin, rawData): (
+                Result<MapMatchingResponse, DirectionsError>,
+                RouterOrigin,
+                Foundation.Data?
+            ) =
+                await sendableSelf.value.doRequest(options: sendableOptions.value)
 
             try Task.checkCancellation()
 
@@ -118,7 +121,8 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
                 guard let navigationRoutes = try? await NavigationRoutes(
                     mapMatchingResponse: mapMatchingResponse,
                     routeIndex: 0,
-                    responseOrigin: origin
+                    responseOrigin: origin,
+                    rawResponseData: rawData
                 ) else {
                     throw DirectionsError.unableToRoute
                 }
@@ -132,7 +136,7 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
     private func doRequest<ResponseType: Codable>(options: DirectionsOptions) async -> (Result<
         ResponseType,
         DirectionsError
-    >, RouterOrigin) {
+    >, RouterOrigin, Foundation.Data?) {
         let uri = Directions.url(forCalculating: options, credentials: configuration.credentials)
             .removingSKU().absoluteString
         let routerClient = await routerClient
@@ -179,7 +183,8 @@ public final class MapboxRoutingProvider: RoutingProvider, @unchecked Sendable {
                 ],
                 result: result
             ),
-            origin
+            origin,
+            result.value?.data
         )
     }
 

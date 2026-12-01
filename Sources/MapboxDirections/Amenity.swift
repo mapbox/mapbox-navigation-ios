@@ -11,7 +11,7 @@ public struct Amenity: Codable, Equatable, Sendable {
     /// Type of the amenity.
     public let type: AmenityType
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey {
         case type
         case name
         case brand

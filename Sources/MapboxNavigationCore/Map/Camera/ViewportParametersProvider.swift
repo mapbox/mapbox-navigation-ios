@@ -1,9 +1,14 @@
+import _MapboxNavigationHelpers
 import CoreLocation
 import Foundation
 import MapboxDirections
+import MapboxNavigationNative
+@preconcurrency import MapboxNavigationNative_Private
 import UIKit
 
 struct ViewportParametersProvider: Sendable {
+    private let intersectionDistancesCache = IntersectionDistancesCache()
+
     func parameters(
         with navigationLocation: NavigationLocation?,
         navigationHeading: NavigationHeading?,
@@ -69,6 +74,28 @@ struct ViewportParametersProvider: Sendable {
         _ navigationProgress: NavigationProgress,
         intersectionDensity: IntersectionDensity
     ) -> CLLocationDistance {
+        // Navigation Native always drops segments no longer than the minimum, so it cannot reproduce the
+        // unfiltered average: even with 0 it drops the 0 m segment at the start of nearly every step.
+        if intersectionDensity.enabled,
+           let nativeRoute = navigationProgress.nativeRoute.interface,
+           let averageDistance = intersectionDistancesCache.averageDistances(
+               routeId: navigationProgress.routeId,
+               minimumDistance: intersectionDensity.minimumDistanceBetweenIntersections,
+               load: { minimum in
+                   Self.decodeIntersectionDistances(of: nativeRoute, minimumDistance: minimum)
+               }
+           )?[safe: navigationProgress.legIndex]?[safe: navigationProgress.currentLegProgress.stepIndex]
+        {
+            return averageDistance * Self.averageDistanceMultiplier(intersectionDensity)
+        }
+        return swiftLookaheadDistance(navigationProgress, intersectionDensity: intersectionDensity)
+    }
+
+    /// The Swift computation; used when no NavNative route is attached or intersection density is disabled.
+    func swiftLookaheadDistance(
+        _ navigationProgress: NavigationProgress,
+        intersectionDensity: IntersectionDensity
+    ) -> CLLocationDistance {
         let averageIntersectionDistances = navigationProgress.route.legs.map { leg -> [CLLocationDistance] in
             return leg.steps.map { step -> CLLocationDistance in
                 if let firstStepCoordinate = step.shape?.coordinates.first,
@@ -94,13 +121,63 @@ struct ViewportParametersProvider: Sendable {
             }
         }
 
-        let averageDistanceMultiplier = intersectionDensity.enabled ? intersectionDensity
-            .averageDistanceMultiplier : 1.0
         let currentRouteLegIndex = navigationProgress.legIndex
         let currentRouteStepIndex = navigationProgress.currentLegProgress.stepIndex
-        let lookaheadDistance = averageIntersectionDistances[currentRouteLegIndex][currentRouteStepIndex] *
-            averageDistanceMultiplier
+        return averageIntersectionDistances[currentRouteLegIndex][currentRouteStepIndex] *
+            Self.averageDistanceMultiplier(intersectionDensity)
+    }
 
-        return lookaheadDistance
+    private static func averageDistanceMultiplier(_ intersectionDensity: IntersectionDensity) -> Double {
+        intersectionDensity.enabled ? intersectionDensity.averageDistanceMultiplier : 1.0
+    }
+
+    /// Returns `legs[steps[average distance]]`, or `nil` if the buffer is empty.
+    private static func decodeIntersectionDistances(
+        of route: any RouteInterface,
+        minimumDistance: CLLocationDistance
+    ) -> [[CLLocationDistance]]? {
+        let data = route.getDirectionsRouteContext()
+            .getIntersectionsDistancesForMinimumMeters(forIntersectionDensity: minimumDistance)
+            .data as NSData
+        guard data.length > 0 else { return nil }
+        // `data` owns the bytes and outlives the table reads; the result is copied out.
+        return withExtendedLifetime(data) {
+            var buffer = ByteBuffer(
+                assumingMemoryBound: UnsafeMutableRawPointer(mutating: data.bytes),
+                capacity: data.length,
+                allowReadingUnalignedBuffers: true
+            )
+            let root: NROroute_request_IntersectionDistances = getRoot(byteBuffer: &buffer)
+            return (0..<root.legsCount).map { legIndex in
+                root.legs(at: legIndex)?.steps ?? []
+            }
+        }
+    }
+}
+
+/// Holds the decoded distances of the most recent route; the camera asks on every location update.
+private final class IntersectionDistancesCache: @unchecked Sendable {
+    private struct Key: Equatable {
+        var routeId: RouteId
+        var minimumDistance: CLLocationDistance
+    }
+
+    private let lock = NSLock()
+    private var key: Key?
+    private var distances: [[CLLocationDistance]]?
+
+    func averageDistances(
+        routeId: RouteId,
+        minimumDistance: CLLocationDistance,
+        load: (CLLocationDistance) -> [[CLLocationDistance]]?
+    ) -> [[CLLocationDistance]]? {
+        lock.lock()
+        defer { lock.unlock() }
+        let requested = Key(routeId: routeId, minimumDistance: minimumDistance)
+        if key != requested {
+            distances = load(minimumDistance)
+            key = requested
+        }
+        return distances
     }
 }

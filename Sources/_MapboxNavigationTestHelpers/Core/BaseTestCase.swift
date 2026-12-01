@@ -1,4 +1,5 @@
 @_spi(Internal) import MapboxMaps
+@testable import MapboxNavigationCore
 import XCTest
 
 open class BaseTestCase: XCTestCase {
@@ -6,12 +7,14 @@ open class BaseTestCase: XCTestCase {
         try super.setUpWithError()
         Self.injectSharedToken()
         Self.resolveDefaultStylesOffline()
+        RouteResponseConverterClient.applyTestDefault()
     }
 
     override open func setUp() async throws {
         try? await super.setUp()
         Self.injectSharedToken()
         Self.resolveDefaultStylesOffline()
+        RouteResponseConverterClient.applyTestDefault()
     }
 
     override open func tearDownWithError() throws {

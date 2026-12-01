@@ -16,7 +16,7 @@ public struct TollCollection: Codable, Equatable, ForeignMemberContainer, Sendab
     /// The name of the toll collection point.
     public var name: String?
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case type
         case name
     }

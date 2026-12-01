@@ -80,7 +80,7 @@ public struct RouteResponse: ForeignMemberContainer {
 }
 
 extension RouteResponse: Codable {
-    enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case code
         case message
         case error

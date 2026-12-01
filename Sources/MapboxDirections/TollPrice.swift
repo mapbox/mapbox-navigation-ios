@@ -72,10 +72,10 @@ struct TollPriceCoder: Codable, Sendable {
         self.tollPrices = tollPrices
     }
 
-    private class TollPriceItem: Codable, ForeignMemberContainerClass {
+    class TollPriceItem: Codable, ForeignMemberContainerClass {
         var foreignMembers: Turf.JSONObject = [:]
 
-        private enum CodingKeys: String, CodingKey, CaseIterable {
+        enum CodingKeys: String, CodingKey, CaseIterable {
             case currency
             case paymentMethods = "payment_methods"
         }

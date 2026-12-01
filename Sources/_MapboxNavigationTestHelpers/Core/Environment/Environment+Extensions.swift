@@ -5,6 +5,7 @@ extension MapboxNavigationCore.Environment {
         audioPlayerClient: .noopValue,
         routerClientProvider: .noopValue,
         routeParserClient: .noopValue,
+        routeResponseConverterClient: .testDefaultValue,
         speechSynthesizerClientProvider: .noopValue
     )
 
@@ -12,6 +13,7 @@ extension MapboxNavigationCore.Environment {
         audioPlayerClient: .testValue,
         routerClientProvider: .testValue,
         routeParserClient: .testValue,
+        routeResponseConverterClient: .testDefaultValue,
         speechSynthesizerClientProvider: .testValue
     )
 }

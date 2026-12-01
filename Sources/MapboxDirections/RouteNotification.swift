@@ -9,7 +9,7 @@ import Turf
 public struct RouteNotification: Codable, Equatable, ForeignMemberContainer, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case type
         case subtype
         case refreshType = "refresh_type"
@@ -134,7 +134,7 @@ public struct RouteNotification: Codable, Equatable, ForeignMemberContainer, Sen
     public struct Details: Codable, Equatable, ForeignMemberContainer, Sendable {
         public var foreignMembers: JSONObject = [:]
 
-        private enum CodingKeys: String, CodingKey {
+        enum CodingKeys: String, CodingKey, CaseIterable {
             case requestedValue = "requested_value"
             case actualValue = "actual_value"
             case unit

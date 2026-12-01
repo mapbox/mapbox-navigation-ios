@@ -11,7 +11,7 @@ import Turf
 public struct Waypoint: Codable, ForeignMemberContainer, Equatable, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case coordinate = "location"
         case coordinateAccuracy
         case targetCoordinate

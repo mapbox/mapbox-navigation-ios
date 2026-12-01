@@ -140,11 +140,32 @@ public struct NavigationRoutes: Equatable, @unchecked Sendable {
 
     @_spi(MapboxInternal)
     public init(routeResponse: RouteResponse, routeIndex: Int, responseOrigin: RouterOrigin) async throws {
+        try await self.init(
+            routeResponse: routeResponse,
+            routeIndex: routeIndex,
+            responseOrigin: responseOrigin,
+            responseData: nil
+        )
+    }
+
+    /// - parameter responseData: The raw bytes `routeResponse` was decoded from. When set, they are handed to
+    /// `RouteParser` as is instead of re-encoding `routeResponse`.
+    init(
+        routeResponse: RouteResponse,
+        routeIndex: Int,
+        responseOrigin: RouterOrigin,
+        responseData: Foundation.Data?
+    ) async throws {
         let options = NavigationRoutes.validatedRouteOptions(options: routeResponse.options)
 
-        let encoder = JSONEncoder()
-        encoder.userInfo[.options] = options
-        let routeData = try encoder.encode(routeResponse)
+        let routeData: Foundation.Data
+        if let responseData {
+            routeData = responseData
+        } else {
+            let encoder = JSONEncoder()
+            encoder.userInfo[.options] = options
+            routeData = try encoder.encode(routeResponse)
+        }
 
         let routeRequest = Directions.url(forCalculating: options, credentials: routeResponse.credentials)
             .absoluteString
@@ -182,16 +203,21 @@ public struct NavigationRoutes: Equatable, @unchecked Sendable {
     init(
         mapMatchingResponse: MapMatchingResponse,
         routeIndex: Int,
-        responseOrigin: RouterOrigin
+        responseOrigin: RouterOrigin,
+        rawResponseData: Foundation.Data? = nil
     ) async throws {
         let options = mapMatchingResponse.options
         let credentials = mapMatchingResponse.credentials
 
-        let encoder = JSONEncoder()
-        encoder.userInfo[.options] = options
-        encoder.userInfo[.credentials] = credentials
-
-        let responseData = try encoder.encode(mapMatchingResponse)
+        let responseData: Foundation.Data
+        if let rawResponseData {
+            responseData = rawResponseData
+        } else {
+            let encoder = JSONEncoder()
+            encoder.userInfo[.options] = options
+            encoder.userInfo[.credentials] = credentials
+            responseData = try encoder.encode(mapMatchingResponse)
+        }
 
         let request = Directions.url(forCalculating: options, credentials: credentials).absoluteString
 
@@ -496,52 +522,14 @@ extension RouteInterface {
         type.requestOptions(from: getRequestUri())
     }
 
-    /// Decodes the receiver's ``RouteInterface/toJson()`` output into a `RouteResponse`.
+    /// Converts the receiver into a `RouteResponse` through the ``Environment`` converter client.
     ///
     /// - important: The returned response contains **exactly one** route — the receiver. Take
     /// `routes?.first`; never index it by ``RouteInterface/getRouteIndex()``, which refers to the receiver's
     /// position in the original, multi-route response.
     fileprivate func convertToDirectionsRouteResponse(_ requestOptions: ResponseOptions) async throws
     -> RouteResponse {
-        guard let requestURL = URL(string: getRequestUri()) else {
-            Log.error(
-                "Couldn't extract the request URI to parse `RouteInterface` into `RouteResponse`",
-                category: .navigation
-            )
-            throw NavigationRoutesError.noRequestData
-        }
-
-        // `toJson()` returns an empty payload when the native side fails to compose the single-route
-        // response — that is the only failure signal it offers, so detect it here instead of letting
-        // `JSONDecoder` fail with an opaque "unexpected end of input".
-        let jsonData = toJson().data
-        guard !jsonData.isEmpty else {
-            Log.error(
-                "`RouteInterface.toJson()` produced an empty response for route \(getRouteId())",
-                category: .navigation
-            )
-            throw NavigationRoutesError.encodingError(underlyingError: nil)
-        }
-
-        let credentials = Credentials(requestURL: requestURL)
-        let decoder = JSONDecoder()
-        switch requestOptions {
-        case .route(let routeOptions):
-            decoder.userInfo[.options] = routeOptions
-        case .match(let matchOptions):
-            decoder.userInfo[.options] = matchOptions
-        }
-        decoder.userInfo[.credentials] = credentials
-
-        do {
-            return try decoder.decode(RouteResponse.self, from: jsonData)
-        } catch {
-            Log.error(
-                "Couldn't parse `RouteInterface` into `RouteResponse` with error: \(error)",
-                category: .navigation
-            )
-            throw NavigationRoutesError.encodingError(underlyingError: error)
-        }
+        try await Environment.shared.routeResponseConverterClient(self, requestOptions)
     }
 
     func convertToDirectionsRoute(_ type: DirectionsOptions.Type) async throws -> Route {

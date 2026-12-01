@@ -6,7 +6,7 @@ public struct Incident: Codable, Equatable, ForeignMemberContainer, Sendable {
     public var foreignMembers: JSONObject = [:]
     public var congestionForeignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case identifier = "id"
         case type
         case description
@@ -76,14 +76,14 @@ public struct Incident: Codable, Equatable, ForeignMemberContainer, Sendable {
         case low
     }
 
-    private struct CongestionContainer: Codable, ForeignMemberContainer, Sendable {
+    struct CongestionContainer: Codable, ForeignMemberContainer, Sendable {
         var foreignMembers: JSONObject = [:]
 
         // `Directions` define this as service value to indicate "no congestion calculated"
         // see: https://docs.mapbox.com/api/navigation/directions/#incident-object
         private static let CongestionUnavailableKey = 101
 
-        enum CodingKeys: String, CodingKey {
+        enum CodingKeys: String, CodingKey, CaseIterable {
             case value
         }
 

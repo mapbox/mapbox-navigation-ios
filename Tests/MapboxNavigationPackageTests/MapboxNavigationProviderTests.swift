@@ -9,6 +9,7 @@ extension MapboxNavigationCore.Environment {
         audioPlayerClient: .noopValue,
         routerClientProvider: .liveValue,
         routeParserClient: .liveValue,
+        routeResponseConverterClient: .liveValue,
         speechSynthesizerClientProvider: .liveValue
     )
 }

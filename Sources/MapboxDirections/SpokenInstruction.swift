@@ -13,7 +13,7 @@ import Turf
 public struct SpokenInstruction: Codable, ForeignMemberContainer, Equatable, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case distanceAlongStep = "distanceAlongGeometry"
         case text = "announcement"
         case ssmlText = "ssmlAnnouncement"

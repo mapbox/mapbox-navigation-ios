@@ -1,6 +1,6 @@
 import CoreLocation
 import Foundation
-import MapboxDirections
+@_spi(MapboxInternal) import MapboxDirections
 import class MapboxNavigationNative_Private.NavigationStatus
 import class MapboxNavigationNative_Private.UpcomingRouteAlert
 import Turf
@@ -297,9 +297,10 @@ public struct RouteProgress: RouteProgressRepresentable, Equatable, Sendable {
                let expectedSegmentTravelTimes = leg.expectedSegmentTravelTimes
             {
                 for step in leg.steps {
-                    guard let coordinates = step.shape?.coordinates else { continue }
-                    let stepCoordinateCount = step.maneuverType == .arrive ? Int(coordinates.count) : coordinates
-                        .dropLast().count
+                    guard let coordinateCount = step.shapeCoordinateCount else { continue }
+                    let stepCoordinateCount = step.maneuverType == .arrive
+                        ? coordinateCount
+                        : max(coordinateCount - 1, 0)
                     let nextManeuverCoordinateIndex = maneuverCoordinateIndex + stepCoordinateCount - 1
 
                     guard nextManeuverCoordinateIndex < segmentCongestionLevels.count else { continue }

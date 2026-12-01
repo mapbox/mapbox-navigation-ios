@@ -194,6 +194,22 @@ public final class RouteInterfaceMock: RouteInterface {
     public func getMapboxAPI() -> MapboxAPI { mapboxApi }
 
     public func getDirectionsRouteContext() -> DirectionsRouteContext {
-        fatalError("getDirectionsRouteContext should not be called in tests")
+        // The single-argument overload assumes `polyline6`; the mocked JSON is encoded in the request's format.
+        let geometryFormat = URLComponents(string: requestUri)?.queryItems?
+            .first { $0.name == "geometries" }?.value ?? "polyline"
+        let parsed = DirectionsRouteResponse.parseDirectionsRoutesJson(
+            forResponseDataRef: responseJsonRef,
+            geometryFormat: geometryFormat
+        )
+        guard parsed.isValue(),
+              let contexts = parsed.value as? [DirectionsRouteContext],
+              contexts.indices.contains(Int(routeIndex))
+        else {
+            fatalError(
+                "RouteInterfaceMock could not build a DirectionsRouteContext for routeIndex \(routeIndex): " +
+                    "\(parsed.error.map { "\($0)" } ?? "no error")"
+            )
+        }
+        return contexts[Int(routeIndex)]
     }
 }

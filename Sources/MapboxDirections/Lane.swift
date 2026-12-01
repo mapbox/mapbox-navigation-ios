@@ -28,7 +28,7 @@ struct Lane: Equatable, ForeignMemberContainer {
 }
 
 extension Lane: Codable {
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case indications
         case valid
         case active

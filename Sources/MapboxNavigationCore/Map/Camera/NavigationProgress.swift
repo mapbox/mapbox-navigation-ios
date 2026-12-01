@@ -1,5 +1,6 @@
 import CoreLocation
 import MapboxDirections
+@preconcurrency import MapboxNavigationNative_Private
 
 /// ``NavigationProgress`` stores the user’s progress along a route.
 public struct NavigationProgress: RouteProgressRepresentable, Equatable, Sendable {
@@ -24,6 +25,8 @@ public struct NavigationProgress: RouteProgressRepresentable, Equatable, Sendabl
     public let shapeIndex: Int
     /// The waypoints of the route.
     public let waypoints: [Waypoint]
+    /// The NavNative route behind ``route``. `nil` for progress built through the public initializer.
+    let nativeRoute: NativeRouteHandle
 
     /// Initializes a new ``NavigationProgress``.
     /// - Parameters:
@@ -59,13 +62,49 @@ public struct NavigationProgress: RouteProgressRepresentable, Equatable, Sendabl
         self.legIndex = legIndex
         self.shapeIndex = shapeIndex
         self.waypoints = waypoints
+        self.nativeRoute = NativeRouteHandle(interface: nil)
     }
+
+    init(
+        route: Route,
+        routeId: RouteId,
+        nativeRoute: (any RouteInterface)?,
+        currentLegProgress: RouteLegProgress,
+        distanceTraveled: CLLocationDistance,
+        fractionTraveled: Double,
+        durationRemaining: TimeInterval,
+        distanceRemaining: CLLocationDistance,
+        legIndex: Int,
+        shapeIndex: Int,
+        waypoints: [Waypoint]
+    ) {
+        self.route = route
+        self.routeId = routeId
+        self.nativeRoute = NativeRouteHandle(interface: nativeRoute)
+        self.currentLegProgress = currentLegProgress
+        self.distanceTraveled = distanceTraveled
+        self.fractionTraveled = fractionTraveled
+        self.durationRemaining = durationRemaining
+        self.distanceRemaining = distanceRemaining
+        self.legIndex = legIndex
+        self.shapeIndex = shapeIndex
+        self.waypoints = waypoints
+    }
+}
+
+/// Never affects `NavigationProgress` equality: `routeId` already identifies the route, and progress built through
+/// the public initializer (no handle) must still equal the same progress built internally.
+struct NativeRouteHandle: Equatable, Sendable {
+    let interface: (any RouteInterface)?
+
+    static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
 extension NavigationProgress {
     init(_ routeProgress: RouteProgress) {
         self.route = routeProgress.route
         self.routeId = routeProgress.navigationRoutes.mainRoute.routeId
+        self.nativeRoute = NativeRouteHandle(interface: routeProgress.navigationRoutes.mainRoute.nativeRouteInterface)
         self.currentLegProgress = routeProgress.currentLegProgress
         self.distanceTraveled = routeProgress.distanceTraveled
         self.fractionTraveled = routeProgress.fractionTraveled

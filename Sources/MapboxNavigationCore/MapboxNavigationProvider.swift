@@ -104,6 +104,7 @@ public final class MapboxNavigationProvider {
         let localeChanged = locale != previousCoreConfig.locale
 
         nativeHandlersFactory.locale = coreConfig.locale
+        Environment.set(\.routeResponseConverterClient.nativeRouteObject, coreConfig.nativeRouteObject)
         Task { @MainActor [_copilot, _sharedRouteVoiceController] in
             await _copilot?.setActive(copilotEnabled)
             if locationClient.isInitialized {

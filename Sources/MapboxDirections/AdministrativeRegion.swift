@@ -8,7 +8,7 @@ import Turf
 public struct AdministrativeRegion: Codable, Equatable, ForeignMemberContainer, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case countryCodeAlpha3 = "iso_3166_1_alpha3"
         case countryCode = "iso_3166_1"
     }

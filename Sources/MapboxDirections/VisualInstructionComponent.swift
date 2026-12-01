@@ -154,7 +154,7 @@ extension VisualInstruction.Component {
         /// String indicating the route reference code that will be displayed on the shield.
         public let text: String
 
-        private enum CodingKeys: String, CodingKey {
+        enum CodingKeys: String, CodingKey {
             case baseURL = "base_url"
             case name
             case textColor = "text_color"
@@ -191,7 +191,7 @@ public struct GuidanceViewImageRepresentation: Equatable, Sendable {
 }
 
 extension VisualInstruction.Component: Codable {
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey {
         case kind = "type"
         case text
         case abbreviatedText = "abbr"

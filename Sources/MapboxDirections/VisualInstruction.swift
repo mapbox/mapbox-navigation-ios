@@ -8,7 +8,7 @@ public struct VisualInstruction: Codable, ForeignMemberContainer, Equatable, Sen
 
     // MARK: Creating a Visual Instruction
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case text
         case maneuverType = "type"
         case maneuverDirection = "modifier"

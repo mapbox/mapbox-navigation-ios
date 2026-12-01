@@ -318,7 +318,7 @@ public struct Intersection: ForeignMemberContainer, Equatable, Sendable {
 }
 
 extension Intersection: Codable {
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case outletIndexes = "entry"
         case headings = "bearings"
         case location

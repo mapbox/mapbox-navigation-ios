@@ -57,13 +57,7 @@ public enum TransportType: String, Codable, Equatable, Sendable {
         let valueContainer = try decoder.singleValueContainer()
         let rawValue = try valueContainer.decode(String.self)
 
-        if rawValue == "pushing bike" {
-            self = .walking
-
-            return
-        }
-
-        guard let value = TransportType(rawValue: rawValue) else {
+        guard let value = TransportType(directionsValue: rawValue) else {
             throw DecodingError.dataCorruptedError(
                 in: valueContainer,
                 debugDescription: "Cannot initialize TransportType from invalid String value \(rawValue)"
@@ -71,6 +65,15 @@ public enum TransportType: String, Codable, Equatable, Sendable {
         }
 
         self = value
+    }
+
+    /// Accepts every `mode` value the Directions API sends, including aliases such as `"pushing bike"`.
+    init?(directionsValue: String) {
+        if directionsValue == "pushing bike" {
+            self = .walking
+        } else {
+            self.init(rawValue: directionsValue)
+        }
     }
 }
 
@@ -393,10 +396,19 @@ extension Road: Codable {
 /// when you request directions using the `Directions.calculate(_:completionHandler:)` method, setting the
 /// ``DirectionsOptions/includesSteps`` option to `true` in the ``RouteOptions`` object that you pass into that method.
 public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
-    public var foreignMembers: JSONObject = [:]
-    public var maneuverForeignMembers: JSONObject = [:]
+    public var foreignMembers: JSONObject {
+        get { deferred.read(plain: { $0.foreignMembers }, native: { $0.foreignMembers }) }
+        set { mutateDeferredFields { $0.foreignMembers = newValue } }
+    }
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
+    public var maneuverForeignMembers: JSONObject {
+        get { deferred.read(plain: { $0.maneuverForeignMembers }, native: { $0.maneuverForeignMembers }) }
+        set { mutateDeferredFields { $0.maneuverForeignMembers = newValue } }
+    }
+
+    var deferred: Deferred
+
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case shape = "geometry"
         case distance
         case drivingSide = "driving_side"
@@ -414,10 +426,10 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         case transportType = "mode"
     }
 
-    private struct Maneuver: Codable, ForeignMemberContainer, Equatable, Sendable {
+    struct Maneuver: Codable, ForeignMemberContainer, Equatable, Sendable {
         var foreignMembers: JSONObject = [:]
 
-        private enum CodingKeys: String, CodingKey {
+        enum CodingKeys: String, CodingKey, CaseIterable {
             case instruction
             case location
             case type
@@ -557,6 +569,56 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         administrativeAreaContainerByIntersection: [Int?]? = nil,
         segmentIndicesByIntersection: [Int?]? = nil
     ) {
+        self.init(
+            deferred: .plain(DeferredFields(
+                shape: nil,
+                intersections: intersections,
+                administrativeAreaContainerByIntersection: administrativeAreaContainerByIntersection,
+                segmentIndicesByIntersection: segmentIndicesByIntersection,
+                instructionsSpokenAlongStep: instructionsSpokenAlongStep,
+                instructionsDisplayedAlongStep: instructionsDisplayedAlongStep,
+                exitCodes: exitCodes,
+                exitNames: exitNames,
+                phoneticExitNames: phoneticExitNames,
+                names: names,
+                phoneticNames: phoneticNames,
+                codes: codes,
+                destinationCodes: destinationCodes,
+                destinations: destinations
+            )),
+            transportType: transportType,
+            maneuverLocation: maneuverLocation,
+            maneuverType: maneuverType,
+            maneuverDirection: maneuverDirection,
+            instructions: instructions,
+            initialHeading: initialHeading,
+            finalHeading: finalHeading,
+            drivingSide: drivingSide,
+            distance: distance,
+            expectedTravelTime: expectedTravelTime,
+            typicalTravelTime: typicalTravelTime,
+            speedLimitSignStandard: speedLimitSignStandard,
+            speedLimitUnit: speedLimitUnit
+        )
+    }
+
+    init(
+        deferred: Deferred,
+        transportType: TransportType,
+        maneuverLocation: Turf.LocationCoordinate2D,
+        maneuverType: ManeuverType,
+        maneuverDirection: ManeuverDirection?,
+        instructions: String,
+        initialHeading: Turf.LocationDirection?,
+        finalHeading: Turf.LocationDirection?,
+        drivingSide: DrivingSide,
+        distance: Turf.LocationDistance,
+        expectedTravelTime: TimeInterval,
+        typicalTravelTime: TimeInterval?,
+        speedLimitSignStandard: SignStandard?,
+        speedLimitUnit: UnitSpeed?
+    ) {
+        self.deferred = deferred
         self.transportType = transportType
         self.maneuverLocation = maneuverLocation
         self.maneuverType = maneuverType
@@ -565,24 +627,11 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         self.initialHeading = initialHeading
         self.finalHeading = finalHeading
         self.drivingSide = drivingSide
-        self.exitCodes = exitCodes
-        self.exitNames = exitNames
-        self.phoneticExitNames = phoneticExitNames
         self.distance = distance
         self.expectedTravelTime = expectedTravelTime
         self.typicalTravelTime = typicalTravelTime
-        self.names = names
-        self.phoneticNames = phoneticNames
-        self.codes = codes
-        self.destinationCodes = destinationCodes
-        self.destinations = destinations
-        self.intersections = intersections
         self.speedLimitSignStandard = speedLimitSignStandard
         self.speedLimitUnit = speedLimitUnit
-        self.instructionsSpokenAlongStep = instructionsSpokenAlongStep
-        self.instructionsDisplayedAlongStep = instructionsDisplayedAlongStep
-        self.administrativeAreaContainerByIntersection = administrativeAreaContainerByIntersection
-        self.segmentIndicesByIntersection = segmentIndicesByIntersection
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -708,6 +757,7 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
 
     init(from decoder: Decoder, administrativeRegions: [AdministrativeRegion]?) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        var fields = DeferredFields()
 
         let maneuver = try container.decode(Maneuver.self, forKey: .maneuver)
 
@@ -718,17 +768,17 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         self.initialHeading = maneuver.initialHeading
         self.finalHeading = maneuver.finalHeading
         self.instructions = maneuver.instructions
-        self.maneuverForeignMembers = maneuver.foreignMembers
+        fields.maneuverForeignMembers = maneuver.foreignMembers
 
         if let polyLineString = try container.decodeIfPresent(PolyLineString.self, forKey: .shape) {
-            self.shape = try LineString(polyLineString: polyLineString)
+            fields.shape = try LineString(polyLineString: polyLineString)
         } else {
-            self.shape = nil
+            fields.shape = nil
         }
 
         self.drivingSide = try container.decode(DrivingSide.self, forKey: .drivingSide)
 
-        self.instructionsSpokenAlongStep = try container.decodeIfPresent(
+        fields.instructionsSpokenAlongStep = try container.decodeIfPresent(
             [SpokenInstruction].self,
             forKey: .instructionsSpokenAlongStep
         )
@@ -741,9 +791,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
                 visuals[index].drivingSide = drivingSide
             }
 
-            self.instructionsDisplayedAlongStep = visuals
+            fields.instructionsDisplayedAlongStep = visuals
         } else {
-            self.instructionsDisplayedAlongStep = nil
+            fields.instructionsDisplayedAlongStep = nil
         }
 
         self.distance = try container.decode(Turf.LocationDirection.self, forKey: .distance)
@@ -751,7 +801,7 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         self.typicalTravelTime = try container.decodeIfPresent(TimeInterval.self, forKey: .typicalTravelTime)
 
         self.transportType = try container.decode(TransportType.self, forKey: .transportType)
-        self.administrativeAreaContainerByIntersection = try container.decodeIfPresent(
+        fields.administrativeAreaContainerByIntersection = try container.decodeIfPresent(
             [AdministrativeAreaIndex].self,
             forKey: .intersections
         )?
@@ -761,7 +811,7 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
         // Updating `Intersection.regionCode` since we removed it's `admin_index` for convenience
         if let administrativeRegions,
            rawIntersections != nil,
-           let rawAdminIndicies = administrativeAreaContainerByIntersection
+           let rawAdminIndicies = fields.administrativeAreaContainerByIntersection
         {
             for index in 0..<rawIntersections!.count {
                 if let regionIndex = rawAdminIndicies[index],
@@ -772,18 +822,18 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
             }
         }
 
-        self.intersections = rawIntersections
+        fields.intersections = rawIntersections
 
-        self.segmentIndicesByIntersection = try container.decodeIfPresent(
+        fields.segmentIndicesByIntersection = try container.decodeIfPresent(
             [IntersectionShapeIndex].self,
             forKey: .intersections
         )?.map(\.geometryIndex)
 
         let road = try Road(from: decoder)
-        self.codes = road.codes
-        self.exitCodes = road.exitCodes
-        self.destinations = road.destinations
-        self.destinationCodes = road.destinationCodes
+        fields.codes = road.codes
+        fields.exitCodes = road.exitCodes
+        fields.destinations = road.destinations
+        fields.destinationCodes = road.destinationCodes
 
         self.speedLimitSignStandard = try container.decodeIfPresent(SignStandard.self, forKey: .speedLimitSignStandard)
         self.speedLimitUnit = try (container.decodeIfPresent(
@@ -793,19 +843,21 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
 
         let type = maneuverType
         if type == .takeRotary || type == .takeRoundabout {
-            self.names = road.rotaryNames
-            self.phoneticNames = try container.decodeIfPresent(String.self, forKey: .rotaryPronunciation)?
+            fields.names = road.rotaryNames
+            fields.phoneticNames = try container.decodeIfPresent(String.self, forKey: .rotaryPronunciation)?
                 .tagValues(separatedBy: ";")
-            self.exitNames = road.names
-            self.phoneticExitNames = try container.decodeIfPresent(String.self, forKey: .pronunciation)?
+            fields.exitNames = road.names
+            fields.phoneticExitNames = try container.decodeIfPresent(String.self, forKey: .pronunciation)?
                 .tagValues(separatedBy: ";")
         } else {
-            self.names = road.names
-            self.phoneticNames = try container.decodeIfPresent(String.self, forKey: .pronunciation)?
+            fields.names = road.names
+            fields.phoneticNames = try container.decodeIfPresent(String.self, forKey: .pronunciation)?
                 .tagValues(separatedBy: ";")
-            self.exitNames = nil
-            self.phoneticExitNames = nil
+            fields.exitNames = nil
+            fields.phoneticExitNames = nil
         }
+
+        self.deferred = .plain(fields)
 
         try decodeForeignMembers(notKeyedBy: CodingKeys.self, with: decoder)
         try decodeForeignMembers(notKeyedBy: Road.CodingKeys.self, with: decoder)
@@ -820,7 +872,10 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// Using the [Mapbox Maps SDK for iOS](https://www.mapbox.com/ios-sdk/) or [Mapbox Maps SDK for
     /// macOS](https://github.com/mapbox/mapbox-gl-native/tree/master/platform/macos/), you can create an `MGLPolyline`
     /// object using the `LineString.coordinates` property to display a portion of a route on an `MGLMapView`.
-    public var shape: LineString?
+    public var shape: LineString? {
+        get { deferred.read(plain: { $0.shape }, native: { $0.shape }) }
+        set { mutateDeferredFields { $0.shape = newValue } }
+    }
 
     // MARK: Getting the Mode of Transportation
 
@@ -894,7 +949,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// [combined into a single
     /// exit](https://en.wikipedia.org/wiki/Local-express_lanes#Example_of_cloverleaf_interchanges), the step may have
     /// multiple exit codes.
-    public let exitCodes: [String]?
+    public var exitCodes: [String]? {
+        deferred.read(plain: { $0.exitCodes }, native: { $0.exitCodes })
+    }
 
     /// The names of the roundabout exit.
     ///
@@ -904,7 +961,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// If you display a name to the user, you may need to abbreviate common words like “East” or “Boulevard” to ensure
     /// that it fits in the allotted space.
-    public let exitNames: [String]?
+    public var exitNames: [String]? {
+        deferred.read(plain: { $0.exitNames }, native: { $0.exitNames })
+    }
 
     /// A phonetic or phonemic transcription indicating how to pronounce the names in the ``exitNames`` property.
     ///
@@ -912,7 +971,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// The transcription is written in the [International Phonetic
     /// Alphabet](https://en.wikipedia.org/wiki/International_Phonetic_Alphabet).
-    public let phoneticExitNames: [String]?
+    public var phoneticExitNames: [String]? {
+        deferred.read(plain: { $0.phoneticExitNames }, native: { $0.phoneticExitNames })
+    }
 
     // MARK: Getting Details About the Approach to the Next Maneuver
 
@@ -957,7 +1018,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// If the maneuver is a roundabout maneuver, the outlet to take is named in the ``exitNames`` property; the
     /// ``names`` property is only set for large roundabouts that have their own names.
-    public let names: [String]?
+    public var names: [String]? {
+        deferred.read(plain: { $0.names }, native: { $0.names })
+    }
 
     /// A phonetic or phonemic transcription indicating how to pronounce the names in the `names` property.
     ///
@@ -966,7 +1029,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// If the maneuver traverses a large, named roundabout, this property contains a hint about how to pronounce the
     /// names of the outlet to take.
-    public let phoneticNames: [String]?
+    public var phoneticNames: [String]? {
+        deferred.read(plain: { $0.phoneticNames }, native: { $0.phoneticNames })
+    }
 
     /// Any route reference codes assigned to the road or path leading from this step’s maneuver to the next step’s
     /// maneuver.
@@ -979,7 +1044,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// If a highway ramp is part of a numbered route, its reference code is contained in this property. On the other
     /// hand, guide signage for a highway ramp usually indicates route reference codes of the adjoining road; use the
     /// ``destinationCodes`` property for those route reference codes.
-    public let codes: [String]?
+    public var codes: [String]? {
+        deferred.read(plain: { $0.codes }, native: { $0.codes })
+    }
 
     /// Any route reference codes that appear on guide signage for the road leading from this step’s maneuver to the
     /// next step’s maneuver.
@@ -994,33 +1061,46 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// a “National Highway” or “New Hampshire”. Moreover, a route number may not even uniquely identify a route within
     /// a given network. A destination code for a divided road is often suffixed with the cardinal direction of travel,
     /// for example “I 80 East”.
-    public let destinationCodes: [String]?
+    public var destinationCodes: [String]? {
+        deferred.read(plain: { $0.destinationCodes }, native: { $0.destinationCodes })
+    }
 
     /// Destinations, such as [control cities](https://en.wikipedia.org/wiki/Control_city), that appear on guide signage
     /// for the road leading from this step’s maneuver to the next step’s maneuver.
     ///
     /// This property is typically available in steps leading to or from a freeway or expressway.
-    public let destinations: [String]?
+    public var destinations: [String]? {
+        deferred.read(plain: { $0.destinations }, native: { $0.destinations })
+    }
 
     /// An array of intersections along the step.
     ///
     /// Each item in the array corresponds to a cross street, starting with the intersection at the maneuver location
     /// indicated by the coordinates property and continuing with each cross street along the step.
-    public let intersections: [Intersection]?
+    public var intersections: [Intersection]? {
+        deferred.read(plain: { $0.intersections }, native: { $0.intersections })
+    }
 
     /// Each intersection’s administrative region index.
     ///
     /// This property is set to `nil` if the ``intersections`` property is `nil`. An individual array element may be
     /// `nil` if the corresponding ``Intersection`` instance has no administrative region assigned.
     /// - SeeAlso: ``Intersection/regionCode``, ``RouteLeg/regionCode(atStepIndex:intersectionIndex:)``
-    public let administrativeAreaContainerByIntersection: [Int?]?
+    public var administrativeAreaContainerByIntersection: [Int?]? {
+        deferred.read(
+            plain: { $0.administrativeAreaContainerByIntersection },
+            native: { $0.administrativeAreaContainerByIntersection }
+        )
+    }
 
     /// Segments indices for each ``Intersection`` along the step.
     ///
     /// The indices are arranged in the same order as the items of ``intersections``. This property is `nil` if
     /// ``intersections`` is `nil`. An individual item may be `nil` if the corresponding JSON-formatted intersection
     /// object has no `geometry_index` property.
-    public let segmentIndicesByIntersection: [Int?]?
+    public var segmentIndicesByIntersection: [Int?]? {
+        deferred.read(plain: { $0.segmentIndicesByIntersection }, native: { $0.segmentIndicesByIntersection })
+    }
 
     /// The sign design standard used for speed limit signs along the step.
     ///
@@ -1045,7 +1125,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     ///
     /// This property is non-`nil` if the ``DirectionsOptions/includesSpokenInstructions`` option is set to `true`. For
     /// instructions designed for display, use the ``instructions`` property.
-    public let instructionsSpokenAlongStep: [SpokenInstruction]?
+    public var instructionsSpokenAlongStep: [SpokenInstruction]? {
+        deferred.read(plain: { $0.instructionsSpokenAlongStep }, native: { $0.instructionsSpokenAlongStep })
+    }
 
     /// Instructions about the next step’s maneuver, optimized for display in real time.
     ///
@@ -1057,7 +1139,9 @@ public struct RouteStep: Codable, ForeignMemberContainer, Equatable, Sendable {
     /// This property is non-`nil` if the ``DirectionsOptions/includesVisualInstructions`` option is set to `true`. For
     /// instructions designed for speech synthesis, use the ``instructionsSpokenAlongStep`` property. For instructions
     /// designed for display in a static list, use the ``instructions`` property.
-    public let instructionsDisplayedAlongStep: [VisualInstructionBanner]?
+    public var instructionsDisplayedAlongStep: [VisualInstructionBanner]? {
+        deferred.read(plain: { $0.instructionsDisplayedAlongStep }, native: { $0.instructionsDisplayedAlongStep })
+    }
 }
 
 extension RouteStep: CustomStringConvertible {
@@ -1093,22 +1177,123 @@ extension RouteStep {
 
             lhs.maneuverLocation == rhs.maneuverLocation &&
 
-            lhs.exitCodes == rhs.exitCodes &&
-            lhs.exitNames == rhs.exitNames &&
-            lhs.phoneticExitNames == rhs.phoneticExitNames &&
-            lhs.names == rhs.names &&
-            lhs.phoneticNames == rhs.phoneticNames &&
-            lhs.codes == rhs.codes &&
-            lhs.destinationCodes == rhs.destinationCodes &&
-            lhs.destinations == rhs.destinations &&
-
             lhs.speedLimitSignStandard == rhs.speedLimitSignStandard &&
             lhs.speedLimitUnit == rhs.speedLimitUnit &&
 
-            lhs.intersections == rhs.intersections &&
-            lhs.instructionsSpokenAlongStep == rhs.instructionsSpokenAlongStep &&
-            lhs.instructionsDisplayedAlongStep == rhs.instructionsDisplayedAlongStep &&
-
-            lhs.shape == rhs.shape
+            lhs.deferredFieldsEqual(rhs)
     }
+
+    /// Short-circuits when both are `.native` and `isKnownEqual(to:)` holds: same table in the same buffer, or
+    /// equal non-zero `hash` (0 means absent, so it never proves equality).
+    /// Foreign members and the admin and geometry indices are deliberately not compared.
+    private func deferredFieldsEqual(_ other: RouteStep) -> Bool {
+        if case .native(let lhs) = deferred, case .native(let rhs) = other.deferred, lhs.isKnownEqual(to: rhs) {
+            return true
+        }
+        return exitCodes == other.exitCodes &&
+            exitNames == other.exitNames &&
+            phoneticExitNames == other.phoneticExitNames &&
+            names == other.names &&
+            phoneticNames == other.phoneticNames &&
+            codes == other.codes &&
+            destinationCodes == other.destinationCodes &&
+            destinations == other.destinations &&
+
+            intersections == other.intersections &&
+            instructionsSpokenAlongStep == other.instructionsSpokenAlongStep &&
+            instructionsDisplayedAlongStep == other.instructionsDisplayedAlongStep &&
+
+            shape == other.shape
+    }
+}
+
+// MARK: - Deferred fields
+
+extension RouteStep {
+    /// Deferred fields of a step; a `.native` step reads them from the buffer on first access.
+    /// Reading stored properties never touches the buffer's vectors and strings.
+    struct DeferredFields {
+        var shape: LineString?
+        var intersections: [Intersection]?
+        var administrativeAreaContainerByIntersection: [Int?]?
+        var segmentIndicesByIntersection: [Int?]?
+        var instructionsSpokenAlongStep: [SpokenInstruction]?
+        var instructionsDisplayedAlongStep: [VisualInstructionBanner]?
+        var exitCodes: [String]?
+        var exitNames: [String]?
+        var phoneticExitNames: [String]?
+        var names: [String]?
+        var phoneticNames: [String]?
+        var codes: [String]?
+        var destinationCodes: [String]?
+        var destinations: [String]?
+        var foreignMembers: JSONObject = [:]
+        var maneuverForeignMembers: JSONObject = [:]
+    }
+
+    enum Deferred {
+        case plain(DeferredFields)
+        case native(any RouteStepNativeDeferredFields)
+
+        func read<T>(plain: (DeferredFields) -> T, native: (any RouteStepNativeDeferredFields) -> T) -> T {
+            switch self {
+            case .plain(let plainFields): return plain(plainFields)
+            case .native(let nativeFields): return native(nativeFields)
+            }
+        }
+    }
+
+    @_spi(MapboxInternal)
+    public var isNativeBacked: Bool {
+        if case .native = deferred { return true }
+        return false
+    }
+
+    /// The number of coordinates in ``shape``, or `nil` when the step has no shape. A `.native` step answers from
+    /// the buffer without building the shape.
+    @_spi(MapboxInternal)
+    public var shapeCoordinateCount: Int? {
+        deferred.read(plain: { $0.shape?.coordinates.count }, native: { $0.shapeCoordinateCount })
+    }
+
+    /// The first write to a field in ``DeferredFields`` turns a `.native` step into `.plain`.
+    mutating func mutateDeferredFields(_ body: (inout DeferredFields) -> Void) {
+        var fields: DeferredFields = switch deferred {
+        case .plain(let plainFields): plainFields
+        case .native(let nativeFields): nativeFields.materialize()
+        }
+        // Drops `deferred`'s reference so that `body` mutates the arrays in place.
+        deferred = .plain(DeferredFields())
+        body(&fields)
+        deferred = .plain(fields)
+    }
+}
+
+/// Deferred fields of a step backed by a native route object. Implemented next to the buffer readers so that
+/// the models do not depend on them.
+protocol RouteStepNativeDeferredFields: AnyObject, Sendable {
+    var shape: LineString? { get }
+    /// Equals `shape?.coordinates.count`, without building the shape.
+    var shapeCoordinateCount: Int? { get }
+    var intersections: [Intersection]? { get }
+    var administrativeAreaContainerByIntersection: [Int?]? { get }
+    var segmentIndicesByIntersection: [Int?]? { get }
+    var instructionsSpokenAlongStep: [SpokenInstruction]? { get }
+    var instructionsDisplayedAlongStep: [VisualInstructionBanner]? { get }
+    var exitCodes: [String]? { get }
+    var exitNames: [String]? { get }
+    var phoneticExitNames: [String]? { get }
+    var names: [String]? { get }
+    var phoneticNames: [String]? { get }
+    var codes: [String]? { get }
+    var destinationCodes: [String]? { get }
+    var destinations: [String]? { get }
+    var foreignMembers: JSONObject { get }
+    var maneuverForeignMembers: JSONObject { get }
+
+    /// Builds every deferred field, reusing the ones that are already cached.
+    func materialize() -> RouteStep.DeferredFields
+
+    /// `true` only when equality is proven without reading fields; `false` means "unknown".
+    func isKnownEqual(to other: any RouteStepNativeDeferredFields) -> Bool
 }

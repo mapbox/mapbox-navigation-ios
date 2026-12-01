@@ -22,7 +22,7 @@ public struct RestStop: Codable, Equatable, ForeignMemberContainer, Sendable {
     /// Facilities associated with the rest stop, if available.
     public let amenities: [Amenity]?
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case type
         case name
         case amenities

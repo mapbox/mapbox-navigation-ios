@@ -91,6 +91,23 @@ let package = Package(
         .target(
             name: "MapboxDirections",
             dependencies: [
+                "_MapboxDirectionsNRO",
+                .product(
+                    name: "MapboxNavigationNative",
+                    package: "mapbox-navigation-native-ios",
+                    condition: .when(platforms: [.iOS])
+                ),
+                .product(name: "Turf", package: "turf-swift"),
+            ]
+        ),
+        .target(
+            name: "_MapboxDirectionsNRO",
+            dependencies: [
+                .product(
+                    name: "MapboxNavigationNative",
+                    package: "mapbox-navigation-native-ios",
+                    condition: .when(platforms: [.iOS])
+                ),
                 .product(name: "Turf", package: "turf-swift"),
             ]
         ),
@@ -101,6 +118,7 @@ let package = Package(
             dependencies: [
                 "MapboxNavigationCore",
                 "_MapboxNavigationTestHelpers",
+                "_MapboxDirectionsNRO",
             ],
             resources: [
                 .copy("Fixtures"),
@@ -131,7 +149,8 @@ let package = Package(
         .target(
             name: "_MapboxNavigationTestHelpers",
             dependencies: [
-                "MapboxNavigationCore"
+                "MapboxNavigationCore",
+                "_MapboxDirectionsNRO",
             ]
         ),
         .testTarget(

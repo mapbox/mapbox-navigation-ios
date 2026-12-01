@@ -10,7 +10,7 @@ extension CodingUserInfoKey {
 public struct VisualInstructionBanner: Codable, ForeignMemberContainer, Equatable, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case distanceAlongStep = "distanceAlongGeometry"
         case primaryInstruction = "primary"
         case secondaryInstruction = "secondary"

@@ -7,7 +7,7 @@ import Turf
 public struct SilentWaypoint: Codable, Equatable, ForeignMemberContainer, Sendable {
     public var foreignMembers: JSONObject = [:]
 
-    public enum CodingKeys: String, CodingKey {
+    public enum CodingKeys: String, CodingKey, CaseIterable {
         case waypointIndex = "waypoint_index"
         case distanceFromStart = "distance_from_start"
         case shapeCoordinateIndex = "geometry_index"

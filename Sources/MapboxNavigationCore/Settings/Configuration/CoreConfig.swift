@@ -98,6 +98,16 @@ public struct CoreConfig: Equatable {
     /// Configuration for Text-To-Speech engine used.
     public var ttsConfig: TTSConfig
 
+    /// A Boolean value that indicates whether routes are backed by the native route object. Defaults to `false`.
+    ///
+    /// This is an early preview feature and may change or be removed without notice. When it is enabled:
+    /// - A route may not fully match the same route created with this option disabled.
+    /// - Equality between routes created with and without this option may differ.
+    ///
+    /// Set it before creating ``MapboxNavigationProvider``.
+    @_spi(Experimental)
+    public var nativeRouteObject: Bool = false
+
     /// Billing handler overriding for testing purposes.
     var __customBillingHandler: BillingHandlerProvider?
 

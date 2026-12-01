@@ -74,7 +74,7 @@ extension RouteLeg {
 }
 
 extension RouteLeg.Attributes: Codable {
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case segmentDistances = "distance"
         case expectedSegmentTravelTimes = "duration"
         case segmentSpeeds = "speed"
