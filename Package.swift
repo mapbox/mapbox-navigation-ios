@@ -16,7 +16,7 @@ let package = Package(
     name: "MapboxNavigation",
     defaultLocalization: "en",
     // The Nav SDK doesn't support macOS but declared the minimum macOS requirement with downstream deps to enable `swift run` cli tools
-    platforms: [.iOS(.v14), .macOS(.v10_15)],
+    platforms: [.iOS(.v15), .macOS(.v10_15)],
     products: [
         .library(
             name: "MapboxNavigationUIKit",
