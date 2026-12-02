@@ -1,5 +1,11 @@
 # Changes to the Mapbox Navigation SDK for iOS
 
+## v2.23.1
+
+### CarPlay
+
+* Fixed CarPlay guidance-card maneuver symbols pointing in the opposite direction for left turns and other mirrored maneuvers.
+
 ## v2.21.1
 
 ### Other changes
