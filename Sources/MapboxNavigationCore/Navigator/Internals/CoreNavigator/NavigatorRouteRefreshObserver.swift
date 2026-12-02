@@ -50,6 +50,15 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         }
     }
 
+    func onRouteRefreshStarted(for routeIdentifier: RouteIdentifier) {
+        let userInfo: [NativeNavigator.NotificationUserInfoKey: any Sendable] = [
+            .refreshRequestIdKey: routeIdentifier.toRouteIdString(),
+        ]
+        onMainAsync {
+            NotificationCenter.default.post(name: .routeRefreshDidStartRefresh, object: nil, userInfo: userInfo)
+        }
+    }
+
     func onRouteRefreshFailed(for routeIdentifier: RouteIdentifier, error: RouteRefreshError) {
         let userInfo: [NativeNavigator.NotificationUserInfoKey: any Sendable] = [
             .refreshRequestErrorKey: error,

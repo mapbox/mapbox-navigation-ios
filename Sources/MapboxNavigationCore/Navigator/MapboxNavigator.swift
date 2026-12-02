@@ -932,6 +932,7 @@ final class MapboxNavigator: @unchecked Sendable {
                 MapboxNavigator.navigatorWantsSwitchToCoincideOnlineRoute(_:)
             ),
             (Notification.Name.routeRefreshDidUpdateAnnotations, MapboxNavigator.didRefreshAnnotations(_:)),
+            (Notification.Name.routeRefreshDidStartRefresh, MapboxNavigator.didStartRefreshing(_:)),
             (Notification.Name.routeRefreshDidFailRefresh, MapboxNavigator.didFailToRefreshAnnotations(_:)),
             // EH
             (
@@ -1300,8 +1301,6 @@ final class MapboxNavigator: @unchecked Sendable {
     ) async {
         guard case .activeGuidance = await currentSession.state else { return }
 
-        await send(RefreshingStatus(event: RefreshingStatus.Events.Refreshing()))
-
         var refreshedNavigationRoutes = currentNavigationRoutes
         let directionsOptionsType = currentNavigationRoutes.mainRoute.requestOptions.directionsOptionsType
 
@@ -1360,6 +1359,13 @@ final class MapboxNavigator: @unchecked Sendable {
         Log.warning("Failed to refresh the routes", category: .navigation)
         let error = RefreshingStatus.Events.FailedToRefresh()
         await send(RefreshingStatus(event: error))
+    }
+
+    func didStartRefreshing(_: Notification) {
+        Task {
+            guard case .activeGuidance = await currentSession.state else { return }
+            await send(RefreshingStatus(event: RefreshingStatus.Events.Refreshing()))
+        }
     }
 
     func didFailToRefreshAnnotations(_ notification: Notification) {

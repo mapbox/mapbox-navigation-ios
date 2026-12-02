@@ -72,6 +72,11 @@ extension Notification.Name {
     /// ``RoadGraph/NotificationUserInfoKey/didTransitionAtEndpointKey``.
     static let routeRefreshDidCancelRefresh: Notification.Name = .init(rawValue: "RouteRefreshDidCancelRefresh")
 
+    /// Posted when a route refresh request is sent.
+    ///
+    /// The user info dictionary contains the key `NativeNavigator.NotificationUserInfoKey.refreshRequestIdKey`.
+    static let routeRefreshDidStartRefresh: Notification.Name = .init(rawValue: "RouteRefreshDidStartRefresh")
+
     /// Posted when the user exits a linear road object.
     ///
     /// The user info dictionary contains the keys ``RoadGraph/NotificationUserInfoKey/roadObjectIdentifierKey`` and

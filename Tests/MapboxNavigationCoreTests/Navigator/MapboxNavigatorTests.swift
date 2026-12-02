@@ -675,6 +675,22 @@ final class MapboxNavigatorTests: TestCase {
         billingServiceMock.assertEvents([.beginBillingSession(.activeGuidance)])
     }
 
+    func testRefreshStartedSendsRefreshingStatus() async {
+        let originalRoutes = await NavigationRoutes.mock(mainRoute: .mock(), alternativeRoutes: [.mock()])
+        mockAlternativesRoutesDataParser()
+        await startActiveGuidanceAndWaitForState(with: originalRoutes, startLegIndex: 0)
+
+        let startedExpectation = XCTestExpectation(description: "started")
+        navigator.routeRefreshing
+            .filter { $0.event is RefreshingStatus.Events.Refreshing }
+            .sink { _ in startedExpectation.fulfill() }
+            .store(in: &subscriptions)
+
+        navigator.didStartRefreshing(Notification(name: .routeRefreshDidStartRefresh))
+
+        await fulfillment(of: [startedExpectation], timeout: timeout)
+    }
+
     func testRefreshMainRoute() async {
         let originalRoutes = await NavigationRoutes.mock(
             mainRoute: .mock(),
@@ -1334,15 +1350,8 @@ final class MapboxNavigatorTests: TestCase {
     }
 
     private func refresh(with notification: Notification) async {
-        let startedExpectation = XCTestExpectation(description: "started")
         let refreshedExpectation = XCTestExpectation(description: "refreshed")
 
-        navigator.routeRefreshing
-            .filter { $0.event is RefreshingStatus.Events.Refreshing }
-            .sink { _ in
-                startedExpectation.fulfill()
-            }
-            .store(in: &subscriptions)
         navigator.routeRefreshing
             .filter { $0.event is RefreshingStatus.Events.Refreshed }
             .sink { _ in
@@ -1352,7 +1361,7 @@ final class MapboxNavigatorTests: TestCase {
 
         navigator.didRefreshAnnotations(notification)
 
-        await fulfillment(of: [startedExpectation, refreshedExpectation], timeout: timeout)
+        await fulfillment(of: [refreshedExpectation], timeout: timeout)
     }
 
     private func makeRefreshNotification(
