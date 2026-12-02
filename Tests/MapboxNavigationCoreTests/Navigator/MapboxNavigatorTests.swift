@@ -716,6 +716,26 @@ final class MapboxNavigatorTests: TestCase {
         XCTAssertEqual(currentRoutes.alternativeRoutes[0].route.legs, originalRoutes.alternativeRoutes[0].route.legs)
     }
 
+    func testRefreshMainRouteWithoutLegIndexUpdatesRoutesOnly() async {
+        let originalRoutes = await NavigationRoutes.mock(mainRoute: .mock(), alternativeRoutes: [.mock()])
+        mockAlternativesRoutesDataParser()
+        await startActiveGuidanceAndWaitForState(with: originalRoutes, startLegIndex: 0)
+
+        let originalLeg = await navigator.currentRouteProgress!.routeProgress.currentLegProgress.leg
+        let refreshedDirectionsRoute = Route.mock(legs: [refreshedLeg])
+        let refreshedRoute = RouteInterfaceMock(
+            route: refreshedDirectionsRoute,
+            routeId: originalRoutes.mainRoute.nativeRouteInterface.getRouteId()
+        )
+        let notification = makeRefreshNotification(routeRefreshResult: .mainRoute(refreshedRoute), legIndex: nil)
+
+        await refresh(with: notification)
+
+        let currentProgress = await navigator.currentRouteProgress!.routeProgress
+        XCTAssertEqual(currentProgress.navigationRoutes.mainRoute.route.legs, refreshedDirectionsRoute.legs)
+        XCTAssertEqual(currentProgress.currentLegProgress.leg, originalLeg)
+    }
+
     func testRefreshAlternativeRoute() async {
         let originalRoutes = await NavigationRoutes.mock(
             mainRoute: .mock(),
@@ -1366,12 +1386,12 @@ final class MapboxNavigatorTests: TestCase {
 
     private func makeRefreshNotification(
         routeRefreshResult: RouteRefreshResult,
-        legIndex: UInt32 = 0
+        legIndex: UInt32? = 0
     ) -> Notification {
-        let userInfo: [AnyHashable: Any] = [
+        var userInfo: [AnyHashable: Any] = [
             NativeNavigator.NotificationUserInfoKey.refreshedRoutesResultKey: routeRefreshResult,
-            NativeNavigator.NotificationUserInfoKey.legIndexKey: legIndex,
         ]
+        userInfo[NativeNavigator.NotificationUserInfoKey.legIndexKey] = legIndex
         return Notification(name: .routeRefreshDidUpdateAnnotations, userInfo: userInfo)
     }
 

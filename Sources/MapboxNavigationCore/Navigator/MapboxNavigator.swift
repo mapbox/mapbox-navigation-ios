@@ -1276,12 +1276,12 @@ final class MapboxNavigator: @unchecked Sendable {
     func didRefreshAnnotations(_ notification: Notification) {
         guard let refreshRouteResult = notification
             .userInfo?[NativeNavigator.NotificationUserInfoKey.refreshedRoutesResultKey] as? RouteRefreshResult,
-            let legIndex = notification.userInfo?[NativeNavigator.NotificationUserInfoKey.legIndexKey] as? UInt32,
             let currentNavigationRoutes
         else {
             return
         }
 
+        let legIndex = notification.userInfo?[NativeNavigator.NotificationUserInfoKey.legIndexKey] as? UInt32
         Task {
             await refreshQueue.enqueue { [weak self] in
                 guard let self else { return }
@@ -1296,7 +1296,7 @@ final class MapboxNavigator: @unchecked Sendable {
 
     private func processRefreshAnnotations(
         refreshRouteResult: RouteRefreshResult,
-        legIndex: UInt32,
+        legIndex: UInt32?,
         currentNavigationRoutes: NavigationRoutes
     ) async {
         guard case .activeGuidance = await currentSession.state else { return }
@@ -1337,7 +1337,7 @@ final class MapboxNavigator: @unchecked Sendable {
         }
         let routeProgress = await state.privateRouteProgress
         let refreshedMainLegIndex: Int? = switch refreshRouteResult {
-        case .mainRoute: Int(legIndex)
+        case .mainRoute: legIndex.map(Int.init)
         case .alternativeRoute: nil
         }
         let updatedRouteProgress = routeProgress?.refreshingRoute(

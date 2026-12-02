@@ -22,24 +22,7 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         routeGeometryIndex: UInt32,
         routerOrigin: RouterOrigin
     ) {
-        let routeId = routeIdentifier.toRouteIdString()
-        guard let routeRefreshResult = refreshCallback(routeId) else {
-            return
-        }
-
-        let userInfo: [NativeNavigator.NotificationUserInfoKey: any Sendable] = [
-            .refreshRequestIdKey: routeId,
-            .refreshedRoutesResultKey: routeRefreshResult,
-            .legIndexKey: legIndex,
-        ]
-
-        onMainAsync {
-            NotificationCenter.default.post(
-                name: .routeRefreshDidUpdateAnnotations,
-                object: nil,
-                userInfo: userInfo
-            )
-        }
+        postRefreshedRoutes(for: routeIdentifier, legIndex: legIndex)
     }
 
     func onRouteRefreshCancelled(for routeIdentifier: RouteIdentifier) {
@@ -60,6 +43,10 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         }
     }
 
+    func onRouteRefreshIncidentsCleared(for routeIdentifier: RouteIdentifier, incidentIds: [String]) {
+        postRefreshedRoutes(for: routeIdentifier, legIndex: nil)
+    }
+
     func onRouteRefreshFailed(for routeIdentifier: RouteIdentifier, error: RouteRefreshError) {
         let userInfo: [NativeNavigator.NotificationUserInfoKey: any Sendable] = [
             .refreshRequestErrorKey: error,
@@ -67,6 +54,30 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         ]
         onMainAsync {
             NotificationCenter.default.post(name: .routeRefreshDidFailRefresh, object: nil, userInfo: userInfo)
+        }
+    }
+
+    /// Reports the native routes as refreshed. Without a leg index only the route-level data is updated.
+    private func postRefreshedRoutes(for routeIdentifier: RouteIdentifier, legIndex: UInt32?) {
+        let routeId = routeIdentifier.toRouteIdString()
+        guard let routeRefreshResult = refreshCallback(routeId) else {
+            return
+        }
+
+        var userInfo: [NativeNavigator.NotificationUserInfoKey: any Sendable] = [
+            .refreshRequestIdKey: routeId,
+            .refreshedRoutesResultKey: routeRefreshResult,
+        ]
+        if let legIndex {
+            userInfo[.legIndexKey] = legIndex
+        }
+
+        onMainAsync {
+            NotificationCenter.default.post(
+                name: .routeRefreshDidUpdateAnnotations,
+                object: nil,
+                userInfo: userInfo
+            )
         }
     }
 }
