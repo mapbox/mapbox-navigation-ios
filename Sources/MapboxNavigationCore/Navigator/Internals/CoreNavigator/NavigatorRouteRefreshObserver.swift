@@ -19,7 +19,8 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         for routeIdentifier: RouteIdentifier,
         routeRefreshResponse: String,
         legIndex: UInt32,
-        routeGeometryIndex: UInt32
+        routeGeometryIndex: UInt32,
+        routerOrigin: RouterOrigin
     ) {
         let routeId = routeIdentifier.toRouteIdString()
         guard let routeRefreshResult = refreshCallback(routeId) else {
