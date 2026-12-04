@@ -248,6 +248,7 @@
 		35ECAF2D2092275100DC3BC3 /* UIImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35ECAF2C2092275100DC3BC3 /* UIImage.swift */; };
 		35EF782A212C324E001B4BB5 /* TunnelAuthorityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8B1B96207D2B2B003050F6 /* TunnelAuthorityTests.swift */; };
 		35EFD009207CA5E800BF3873 /* ManeuverViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3540514E1F73F3F300ED572D /* ManeuverViewSnapshotTests.swift */; };
+		2C9A30022F3F000100A1B2C3 /* ManeuverImageOrientationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C9A30012F3F000100A1B2C3 /* ManeuverImageOrientationTests.swift */; };
 		35F1F5931FD57EFD00F8E502 /* StyleManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F1F5921FD57EFD00F8E502 /* StyleManagerTests.swift */; };
 		35F3387C2232AEBF0071DB5C /* MinimumEditDistance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F3387B2232AEBF0071DB5C /* MinimumEditDistance.swift */; };
 		35F520C01FB482A200FC9C37 /* NextBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F520BF1FB482A200FC9C37 /* NextBannerView.swift */; };
@@ -916,6 +917,7 @@
 		353E69031EF0C4E5007B2AE5 /* SimulatedLocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedLocationManager.swift; sourceTree = "<group>"; };
 		353EC9D61FB09708002EB0AB /* StepsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsViewController.swift; sourceTree = "<group>"; };
 		3540514E1F73F3F300ED572D /* ManeuverViewSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManeuverViewSnapshotTests.swift; sourceTree = "<group>"; };
+		2C9A30012F3F000100A1B2C3 /* ManeuverImageOrientationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManeuverImageOrientationTests.swift; sourceTree = "<group>"; };
 		354691B022C0D97000626C4F /* yo */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = yo; path = yo.lproj/Localizable.strings; sourceTree = "<group>"; };
 		354691B122C0D97000626C4F /* yo */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = yo; path = yo.lproj/Localizable.strings; sourceTree = "<group>"; };
 		354691B222C0D97000626C4F /* yo */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = yo; path = Resources/yo.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
@@ -2024,6 +2026,7 @@
 				DA85D5EE25DB4AA3008A2AD4 /* LaneViewTests.swift */,
 				E2D14982265CFD3C008135A3 /* StatusViewTests.swift */,
 				3540514E1F73F3F300ED572D /* ManeuverViewSnapshotTests.swift */,
+				2C9A30012F3F000100A1B2C3 /* ManeuverImageOrientationTests.swift */,
 				8D86AE8A21C31CC80064A304 /* ManeuverArrowSnapshotTests.swift */,
 				3510300E1F54B67000E3B7E7 /* LaneSnapshotTests.swift */,
 				8A5B281126D82AB600622FBD /* UserPuckCourseViewSnapshotTests.swift */,
@@ -3410,6 +3413,7 @@
 				8AD6F25B272216A500326D13 /* MapViewStyleTests.swift in Sources */,
 				2E82B9DE26E6237600B7837F /* CongestionLevelTests.swift in Sources */,
 				35EFD009207CA5E800BF3873 /* ManeuverViewSnapshotTests.swift in Sources */,
+				2C9A30022F3F000100A1B2C3 /* ManeuverImageOrientationTests.swift in Sources */,
 				B432986228D53AF4005AFB98 /* URLDataCacheTests.swift in Sources */,
 				8AD12F4D26C1A5C10008AE55 /* Snapshot++.swift in Sources */,
 				2C257377292B836B00941307 /* ReentrantImageDownloaderSpy.swift in Sources */,
