@@ -136,6 +136,206 @@ final class MapboxNavigatorTests: TestCase {
     }
 
     @MainActor
+    func testOverlappingSetRoutesAreAppliedInTheOrderNativeAnswers() async {
+        let success: Result<RoutesCoordinator.RoutesResult, Error> = .success((RouteInfo(alerts: []), []))
+        let (routes, recorder) = await startOverlappingActiveGuidance(nativeResults: [success, success])
+
+        XCTAssertEqual(recorder.order, [0, 1])
+        for index in routes.indices {
+            XCTAssertEqual(
+                try? recorder.results[index]?.get().first,
+                routes[index].mainRoute.routeId.rawValue,
+                "Call \(index) must succeed with its own routes."
+            )
+        }
+        let lastAnsweredRouteId = routes[1].mainRoute.routeId.rawValue
+        XCTAssertEqual(navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue, lastAnsweredRouteId)
+        XCTAssertEqual(
+            navigator.currentRouteProgress?.routeProgress.navigationRoutes.mainRoute.routeId.rawValue,
+            lastAnsweredRouteId
+        )
+    }
+
+    @MainActor
+    func testFailedSetRoutesDoesNotBlockTheNextOne() async {
+        let (routes, recorder) = await startOverlappingActiveGuidance(nativeResults: [
+            .failure(NavigatorErrors.UnexpectedNavigationStatus()),
+            .success((RouteInfo(alerts: []), [])),
+        ])
+
+        XCTAssertEqual(recorder.order, [0, 1])
+        XCTAssertTrue(
+            recorder.error(at: 0) is NavigatorErrors.UnexpectedNavigationStatus,
+            "The first call must report its native failure, got \(String(describing: recorder.results[0]))."
+        )
+        XCTAssertEqual(try? recorder.results[1]?.get().first, routes[1].mainRoute.routeId.rawValue)
+        XCTAssertEqual(
+            navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue,
+            routes[1].mainRoute.routeId.rawValue
+        )
+    }
+
+    @MainActor
+    func testFailedSetRoutesLeavesThePreviouslyAcceptedRoutesPublished() async {
+        let (routes, recorder) = await startOverlappingActiveGuidance(nativeResults: [
+            .success((RouteInfo(alerts: []), [])),
+            .failure(NavigatorErrors.UnexpectedNavigationStatus()),
+        ])
+
+        XCTAssertEqual(recorder.order, [0, 1])
+        XCTAssertEqual(try? recorder.results[0]?.get().first, routes[0].mainRoute.routeId.rawValue)
+        XCTAssertTrue(
+            recorder.error(at: 1) is NavigatorErrors.UnexpectedNavigationStatus,
+            "The second call must report its native failure, got \(String(describing: recorder.results[1]))."
+        )
+        XCTAssertEqual(
+            navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue,
+            routes[0].mainRoute.routeId.rawValue,
+            "The routes the native navigator accepted must be the ones published."
+        )
+        XCTAssertEqual(
+            navigator.currentRouteProgress?.routeProgress.navigationRoutes.mainRoute.routeId.rawValue,
+            routes[0].mainRoute.routeId.rawValue
+        )
+    }
+
+    @MainActor
+    func testSetRoutesWithoutNativeAnswerDoesNotBlockTheNextOne() async {
+        coreNavigator.holdsSetRoutesCompletions = true
+        let routes = await [oneLegNavigationRoutes(), oneLegNavigationRoutes()]
+        let recorder = SetRoutesRecorder()
+        let unansweredCompleted = XCTestExpectation(description: "the unanswered call completed")
+        unansweredCompleted.isInverted = true
+        let answeredCompleted = XCTestExpectation(description: "the answered call completed")
+
+        startActiveGuidance(with: routes[0], index: 0, recorder: recorder, completed: unansweredCompleted)
+        startActiveGuidance(with: routes[1], index: 1, recorder: recorder, completed: answeredCompleted)
+        // The native navigator never answers the first call.
+        await coreNavigator.heldSetRoutesCompletions[1]()
+
+        await fulfillment(of: [answeredCompleted], timeout: timeout)
+        await fulfillment(of: [unansweredCompleted], timeout: invertedTimeout)
+        XCTAssertEqual(recorder.order, [1])
+        XCTAssertEqual(try? recorder.results[1]?.get().first, routes[1].mainRoute.routeId.rawValue)
+        XCTAssertEqual(
+            navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue,
+            routes[1].mainRoute.routeId.rawValue
+        )
+    }
+
+    @MainActor
+    func testSetRoutesResultIsNotAppliedWhileThePreviousOneIsBeingApplied() async throws {
+        coreNavigator.holdsSetRoutesCompletions = true
+        let routes = await [oneLegNavigationRoutes(), oneLegNavigationRoutes()]
+        let recorder = SetRoutesRecorder()
+        let firstIsBeingApplied = XCTestExpectation(description: "the first result is being applied")
+        let firstMayFinish = DispatchSemaphore(value: 0)
+        let secondCompleted = XCTestExpectation(description: "the second call completed")
+
+        // The completion is the last step of applying a result, so blocking it keeps the first result in progress.
+        navigator.startActiveGuidance(with: routes[0], startLegIndex: 0) { result in
+            recorder.record(result, at: 0)
+            firstIsBeingApplied.fulfill()
+            firstMayFinish.wait()
+        }
+        startActiveGuidance(with: routes[1], index: 1, recorder: recorder, completed: secondCompleted)
+
+        await coreNavigator.heldSetRoutesCompletions[0]()
+        await fulfillment(of: [firstIsBeingApplied], timeout: timeout)
+        await coreNavigator.heldSetRoutesCompletions[1]()
+        try await Task.sleep(nanoseconds: UInt64(invertedTimeout * 1000000000))
+
+        XCTAssertEqual(recorder.order, [0], "The second result must wait for the first one to be applied.")
+        XCTAssertEqual(
+            navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue,
+            routes[0].mainRoute.routeId.rawValue,
+            "The second result must not be published while the first one is being applied."
+        )
+
+        firstMayFinish.signal()
+        await fulfillment(of: [secondCompleted], timeout: timeout)
+        XCTAssertEqual(recorder.order, [0, 1])
+        XCTAssertEqual(
+            navigator.currentNavigationRoutes?.mainRoute.routeId.rawValue,
+            routes[1].mainRoute.routeId.rawValue
+        )
+    }
+
+    /// Starts guidance once per element of `nativeResults` before any native result is delivered, then delivers the
+    /// held results in call order and waits for every call to complete.
+    @MainActor
+    private func startOverlappingActiveGuidance(
+        nativeResults: [Result<RoutesCoordinator.RoutesResult, Error>]
+    ) async -> (routes: [NavigationRoutes], recorder: SetRoutesRecorder) {
+        coreNavigator.holdsSetRoutesCompletions = true
+        let recorder = SetRoutesRecorder()
+        let completed = XCTestExpectation(description: "all setRoutes calls completed")
+        completed.expectedFulfillmentCount = nativeResults.count
+
+        var routes: [NavigationRoutes] = []
+        for (index, nativeResult) in nativeResults.enumerated() {
+            let navigationRoutes = await oneLegNavigationRoutes()
+            routes.append(navigationRoutes)
+            coreNavigator.setRoutesResult = nativeResult
+            startActiveGuidance(with: navigationRoutes, index: index, recorder: recorder, completed: completed)
+        }
+        guard coreNavigator.heldSetRoutesCompletions.count == nativeResults.count else {
+            XCTFail("Expected every setRoutes call to reach the native navigator.")
+            return (routes, recorder)
+        }
+
+        for deliver in coreNavigator.heldSetRoutesCompletions {
+            await deliver()
+        }
+        await fulfillment(of: [completed], timeout: timeout)
+        return (routes, recorder)
+    }
+
+    @MainActor
+    private func startActiveGuidance(
+        with navigationRoutes: NavigationRoutes,
+        index: Int,
+        recorder: SetRoutesRecorder,
+        completed: XCTestExpectation
+    ) {
+        navigator.startActiveGuidance(with: navigationRoutes, startLegIndex: 0) { result in
+            recorder.record(result, at: index)
+            completed.fulfill()
+        }
+    }
+
+    /// Records `setRoutes` completions in the order they are called.
+    private final class SetRoutesRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _order: [Int] = []
+        private var _results: [Int: Result<[String], Error>] = [:]
+
+        var order: [Int] {
+            lock.lock()
+            defer { lock.unlock() }
+            return _order
+        }
+
+        var results: [Int: Result<[String], Error>] {
+            lock.lock()
+            defer { lock.unlock() }
+            return _results
+        }
+
+        func error(at index: Int) -> Error? {
+            guard case .failure(let error) = results[index] else { return nil }
+            return error
+        }
+
+        func record(_ result: Result<[String], Error>, at index: Int) {
+            lock.lock()
+            defer { lock.unlock() }
+            _order.append(index)
+            _results[index] = result
+        }
+    }
+
+    @MainActor
     func testUpdateNavigationRoutesFromStatus() async {
         let navigationRoutes = await NavigationRoutes.mock()
         await startActiveGuidanceAndWaitForState(with: navigationRoutes)

@@ -22,16 +22,10 @@ final class MapboxNavigator: @unchecked Sendable {
 
     actor NavigatorState {
         var privateRouteProgress: RouteProgress?
-        var setRoutesTask: Task<Void, Never>?
         var previousArrivalWaypoint: MapboxDirections.Waypoint?
 
         func update(privateRouteProgress: RouteProgress?) async {
             self.privateRouteProgress = privateRouteProgress
-        }
-
-        func update(setRoutesTask: Task<Void, Never>?) {
-            self.setRoutesTask?.cancel()
-            self.setRoutesTask = setRoutesTask
         }
 
         func update(previousArrivalWaypoint: MapboxDirections.Waypoint?) {
@@ -382,6 +376,8 @@ final class MapboxNavigator: @unchecked Sendable {
         locationClient.startUpdatingHeading()
         navigator.resume()
 
+        // Native results are applied one at a time, in the order the native navigator answered. Nothing is cancelled,
+        // and every caller receives the result of its own call.
         navigator.setRoutes(
             navigationRoutes.asRoutesData(),
             uuid: sessionUUID,
@@ -393,7 +389,7 @@ final class MapboxNavigator: @unchecked Sendable {
                 return
             }
 
-            let newTask = Task.detached { [weak self] in
+            routeUpdatesQueue.enqueue { [weak self] in
                 guard let self else {
                     completion?(.failure(NavigatorErrors.FailedToSetRoute(underlyingError: nil)))
                     return
@@ -406,11 +402,6 @@ final class MapboxNavigator: @unchecked Sendable {
                         alternativeRoutes: info.alternativeRoutes,
                         initialRoutes: navigationRoutes
                     )
-
-                    guard !Task.isCancelled else {
-                        completion?(.failure(CancellationError()))
-                        return
-                    }
                     navigationRoutes.allAlternativeRoutesWithIgnored = alternativeRoutes
                     await updatePrivateRouteProgress(
                         with: navigationRoutes,
@@ -446,10 +437,6 @@ final class MapboxNavigator: @unchecked Sendable {
                     await send(NavigatorErrors.FailedToSetRoute(underlyingError: error))
                     completion?(.failure(error))
                 }
-                await state.update(setRoutesTask: nil)
-            }
-            Task { [weak self] in
-                await self?.state.update(setRoutesTask: newTask)
             }
         }
     }
@@ -800,7 +787,9 @@ final class MapboxNavigator: @unchecked Sendable {
     private var rerouteController: RerouteController?
 
     let state = NavigatorState()
-    private let refreshQueue = SerialTaskQueue()
+    /// Applies route updates one at a time, in the order they arrive: native answers to `setRoutes(...)` calls and
+    /// route refresh results. Both write the same route state, so they share one queue.
+    private let routeUpdatesQueue = SerialTaskQueue()
 
     private let locationClient: LocationClient
     private var statusTask: Task<Void, Never>?
@@ -1282,15 +1271,13 @@ final class MapboxNavigator: @unchecked Sendable {
         }
 
         let legIndex = notification.userInfo?[NativeNavigator.NotificationUserInfoKey.legIndexKey] as? UInt32
-        Task {
-            await refreshQueue.enqueue { [weak self] in
-                guard let self else { return }
-                await processRefreshAnnotations(
-                    refreshRouteResult: refreshRouteResult,
-                    legIndex: legIndex,
-                    currentNavigationRoutes: currentNavigationRoutes
-                )
-            }
+        routeUpdatesQueue.enqueue { [weak self] in
+            guard let self else { return }
+            await processRefreshAnnotations(
+                refreshRouteResult: refreshRouteResult,
+                legIndex: legIndex,
+                currentNavigationRoutes: currentNavigationRoutes
+            )
         }
     }
 

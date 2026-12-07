@@ -21,10 +21,14 @@ final class MapboxNavigatorOperationsDelegate: NSObject, NavigatorOperationsDele
         }
     }
 
-    private weak var provider: MapboxNavigationProvider?
+    private let navigator: @MainActor () -> MapboxNavigator?
 
-    init(provider: MapboxNavigationProvider) {
-        self.provider = provider
+    convenience init(provider: MapboxNavigationProvider) {
+        self.init { [weak provider] in provider?.navigator() }
+    }
+
+    init(navigator: @escaping @MainActor () -> MapboxNavigator?) {
+        self.navigator = navigator
         super.init()
     }
 
@@ -34,20 +38,18 @@ final class MapboxNavigatorOperationsDelegate: NSObject, NavigatorOperationsDele
         callback: @escaping NavigatorOperationsStartActiveGuidanceCallback
     ) {
         Task { @MainActor [weak self] in
-            guard let navigator = self?.provider?.navigator() else {
+            guard let navigator = self?.navigator() else {
                 callback(expectedError(Failure.providerUnavailable))
                 return
             }
-            guard let primary = routes.first else {
+            guard let primaryRouteId = routes.first?.getRouteId() else {
                 callback(expectedError(Failure.noRoutes))
                 return
             }
 
             // Presenters promote a preview after the app has already started guidance on the same routes,
             // so restarting here would reset route progress and the billing session.
-            if let activeRoutes = navigator.currentNavigationRoutes,
-               activeRoutes.mainRoute.routeId.rawValue == primary.getRouteId()
-            {
+            if let activeRoutes = navigator.activeRoutes(withMainRouteId: primaryRouteId) {
                 callback(Expected(value: NavigatorOperationsStartActiveGuidanceResult(routeIds: activeRoutes.routeIds)))
                 return
             }
@@ -57,6 +59,12 @@ final class MapboxNavigatorOperationsDelegate: NSObject, NavigatorOperationsDele
                 navigationRoutes = try await NavigationRoutes(routeInterfaces: routes)
             } catch {
                 callback(expectedError(Failure.routeParsingFailed(underlying: error)))
+                return
+            }
+
+            // The app may have started guidance on the same routes while the routes were being parsed.
+            if let activeRoutes = navigator.activeRoutes(withMainRouteId: primaryRouteId) {
+                callback(Expected(value: NavigatorOperationsStartActiveGuidanceResult(routeIds: activeRoutes.routeIds)))
                 return
             }
 
@@ -79,7 +87,7 @@ final class MapboxNavigatorOperationsDelegate: NSObject, NavigatorOperationsDele
         callback: @escaping NavigatorOperationsSwitchToAlternativeRouteCallback
     ) {
         Task { @MainActor [weak self] in
-            guard let navigator = self?.provider?.navigator() else {
+            guard let navigator = self?.navigator() else {
                 callback(expectedError(Failure.providerUnavailable))
                 return
             }
@@ -93,6 +101,14 @@ final class MapboxNavigatorOperationsDelegate: NSObject, NavigatorOperationsDele
                 }
             }
         }
+    }
+}
+
+extension MapboxNavigator {
+    @MainActor
+    fileprivate func activeRoutes(withMainRouteId routeId: String) -> NavigationRoutes? {
+        guard let routes = currentNavigationRoutes, routes.mainRoute.routeId.rawValue == routeId else { return nil }
+        return routes
     }
 }
 

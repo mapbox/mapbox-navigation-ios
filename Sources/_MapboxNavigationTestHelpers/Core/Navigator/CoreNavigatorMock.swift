@@ -79,6 +79,12 @@ public final class CoreNavigatorMock: CoreNavigator {
         alternativeRoutes: []
     ))
 
+    /// When `true`, `setRoutes` completions are queued in ``heldSetRoutesCompletions`` instead of being called, so
+    /// tests can deliver them in any order.
+    public var holdsSetRoutesCompletions = false
+    /// Queued `setRoutes` completions, in call order. Each one delivers `setRoutesResult` as of its call.
+    public private(set) var heldSetRoutesCompletions: [@MainActor () async -> Void] = []
+
     public func setRoutes(
         _ routesData: any RoutesData,
         uuid: UUID,
@@ -91,6 +97,17 @@ public final class CoreNavigatorMock: CoreNavigator {
         passedUuid = uuid
         passedLegIndex = legIndex
         passedSetReason = reason
+        if holdsSetRoutesCompletions {
+            let result = setRoutesResult
+            let provider = returnedNavigationStatus
+            heldSetRoutesCompletions.append { @MainActor in
+                if case .success = result {
+                    self.navigationStatus = await provider(routesData, legIndex)
+                }
+                completion(result)
+            }
+            return
+        }
         if case .success = setRoutesResult {
             let result = setRoutesResult
             let provider = returnedNavigationStatus
