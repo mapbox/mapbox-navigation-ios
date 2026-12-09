@@ -1,5 +1,3 @@
-MapboxNavigation.xcworkspace
-
 .DS_Store
 .idea
 
@@ -9,8 +7,6 @@ xcuserdata
 *.xcuserstate
 *.xcscmblueprint
 IDEWorkspaceChecks.plist
-
-Pods/
 
 Carthage/Build
 Carthage/Checkouts
@@ -23,8 +19,6 @@ coverage.lcov
 junit.xml
 
 Examples/Swift/Navigation_Example.mobileprovision
-
-*-pre.podspec
 
 vendor/bundle/ruby/
 .vscode

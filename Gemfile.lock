@@ -315,7 +315,6 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
-  cocoapods (~> 1.14)
   fastlane
   jazzy (~> 0.14)
   snapshot
