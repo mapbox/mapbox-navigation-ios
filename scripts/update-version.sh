@@ -41,23 +41,6 @@ step "Updating Xcode targets to version ${SHORT_VERSION}…"
 agvtool_on MapboxNavigation-SPM.xcodeproj
 agvtool_on MapboxNavigation.xcodeproj
 
-step "Updating CocoaPods podspecs to version ${SEM_VERSION}…"
-
-find . -type f -name '*.podspec' -exec sed -i '' "s/^ *s.version *=.*$/  s.version = '${SEM_VERSION}'/" {} +
-
-if [[ $SHORT_VERSION != $SEM_VERSION ]]; then
-    step "Updating prerelease CocoaPods podspecs…"
-    cp MapboxCoreNavigation.podspec MapboxCoreNavigation-pre.podspec
-    cp MapboxNavigation.podspec MapboxNavigation-pre.podspec
-    sed -i '' -E "s/(\.name *= *\"[^\"]+)\"/\1-pre\"/g; s/(\.dependency *\"MapboxCoreNavigation)\"/\1-pre\"/g" *-pre.podspec
-fi
-
-step "Updating CocoaPods installation test fixture…"
-
-cd Tests/CocoaPodsTest/PodInstall/
-pod update
-cd -
-
 cd Sources/MapboxCoreNavigation/
 cp Info.plist Resources/MBXInfo.plist
 plutil -replace CFBundleName -string 'MapboxCoreNavigation' Resources/MBXInfo.plist
@@ -78,7 +61,7 @@ if [[ $SHORT_VERSION == $SEM_VERSION && $SHORT_VERSION == *.0 ]]; then
     sed -i '' -E "s/~> *[^']+/~> ${MINOR_VERSION}/g; s/from: \"*[^\"]+/from: \"${SEM_VERSION}/g; s/\`[^\`]+\` as the minimum version/\`${SEM_VERSION}\` as the minimum version/g" README.md custom-navigation.md
 elif [[ $SHORT_VERSION != $SEM_VERSION ]]; then
     step "Updating readmes to version ${SEM_VERSION}…"
-    sed -i '' -E "s/:tag => 'v[^']+'/:tag => 'v${SEM_VERSION}'/g; s/\"mapbox\/mapbox-navigation-ios\" \"v[^\"]+\"/\"mapbox\/mapbox-navigation-ios\" \"v${SEM_VERSION}\"/g; s/\.exact\\(\"*[^\"]+/.exact(\"${SEM_VERSION}/g" README.md custom-navigation.md
+    sed -i '' -E "s/\"mapbox\/mapbox-navigation-ios\" \"v[^\"]+\"/\"mapbox\/mapbox-navigation-ios\" \"v${SEM_VERSION}\"/g; s/\.exact\\(\"*[^\"]+/.exact(\"${SEM_VERSION}/g" README.md custom-navigation.md
 fi
 
 step "Updating copyright year to ${YEAR}…"

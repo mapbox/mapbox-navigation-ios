@@ -2,7 +2,6 @@
 
 [![CircleCI](https://circleci.com/gh/mapbox/mapbox-navigation-ios.svg?style=svg)](https://circleci.com/gh/mapbox/mapbox-navigation-ios)
 [![SPM compatible](https://img.shields.io/badge/SPM-compatible-4BC51D.svg?style=flat)](https://swift.org/package-manager/)
-[![CocoaPods](https://img.shields.io/cocoapods/v/MapboxNavigation.svg)](https://cocoapods.org/pods/MapboxNavigation/)
 
 <img alt="Mapbox Navigation SDK" src="./docs/img/navigation.png" width="258" align="right" />
 
@@ -28,6 +27,8 @@ The Mapbox Navigation SDK and Core Navigation are compatible with applications w
 The Mapbox Navigation SDK is also available [for Android](https://github.com/mapbox/mapbox-navigation-android/).
 
 ## Installation
+
+Version 2.23.0 is the final version available through CocoaPods. To install version 2.23.1 or later, use Swift Package Manager.
 
 ### Using Swift Package Manager
 
@@ -55,30 +56,6 @@ To install the MapboxNavigation framework in another package rather than an appl
 // Latest prerelease
 .package(name: "MapboxNavigation", url: "https://github.com/mapbox/mapbox-navigation-ios.git", .exact("2.20.0-beta.1"))
 ```
-
-### Using CocoaPods
-
-To install the MapboxNavigation framework using [CocoaPods](https://cocoapods.org/):
-
-1. Go to your [Mapbox account dashboard](https://account.mapbox.com/) and create an access token that has the `DOWNLOADS:READ` scope. **PLEASE NOTE: This is not the same as your production Mapbox API token. Make sure to keep it private and do not insert it into any Info.plist file.** Create a file named `.netrc` in your home directory if it doesn’t already exist, then add the following lines to the end of the file:
-   ```
-   machine api.mapbox.com
-     login mapbox
-     password PRIVATE_MAPBOX_API_TOKEN
-   ```
-   where _PRIVATE_MAPBOX_API_TOKEN_ is your Mapbox API token with the `DOWNLOADS:READ` scope.
-
-1. Create a [Podfile](https://guides.cocoapods.org/syntax/podfile.html) with the following specification:
-   ```ruby
-   # Latest stable release
-   pod 'MapboxCoreNavigation', '~> 2.23'
-   pod 'MapboxNavigation', '~> 2.23'
-   # Latest prerelease
-   pod 'MapboxCoreNavigation', :git => 'https://github.com/mapbox/mapbox-navigation-ios.git', :tag => 'v2.20.0-beta.1'
-   pod 'MapboxNavigation', :git => 'https://github.com/mapbox/mapbox-navigation-ios.git', :tag => 'v2.20.0-beta.1'
-   ```
-
-1. Run `pod repo update && pod install` and open the resulting Xcode workspace.
 
 ### Using Carthage
 

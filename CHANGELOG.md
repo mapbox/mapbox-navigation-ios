@@ -2,6 +2,10 @@
 
 ## v2.23.1
 
+### Packaging
+
+* CocoaPods Trunk became read-only on December 2, 2026. Version 2.23.0 is the final release available through CocoaPods. To install version 2.23.1 or later, use Swift Package Manager. Existing CocoaPods releases remain available.
+
 ### CarPlay
 
 * Fixed CarPlay guidance-card maneuver symbols pointing in the opposite direction for left turns and other mirrored maneuvers.
