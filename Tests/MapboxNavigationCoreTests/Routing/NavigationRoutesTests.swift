@@ -178,7 +178,12 @@ final class NavigationRoutesTests: TestCase {
         )
     }
 
+    /// Covers the JSON converter's handling of an empty `toJson()` payload, so it pins that converter: a
+    /// `DirectionsRouteContext` cannot be built from an invalid response, and `RouteInterfaceMock` has no way to
+    /// emulate a broken native route object.
     func testCreateRoutesDropsAlternativeWithoutRouteJson() async throws {
+        Environment.set(\.routeResponseConverterClient.nativeRouteObject, false)
+
         let mainRoute = Route.mock(legs: [.mock(name: "main")])
         let goodAlternative = Route.mock(legs: [.mock(name: "good-alternative")])
 
