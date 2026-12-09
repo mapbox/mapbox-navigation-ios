@@ -90,7 +90,7 @@ struct ExperimentalRouteCalloutsFeature: RedrawableMapFeature {
 }
 
 extension RouteCalloutViewContainer {
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     @MainActor
     public func makeViewAnnotation(
         for route: Route,

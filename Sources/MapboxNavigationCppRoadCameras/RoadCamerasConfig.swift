@@ -2,7 +2,7 @@ import Foundation
 internal import MapboxNavSdkRoadCameras
 
 /// Configuration for the road cameras appearance.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCamerasConfig {
     /// The minimum zoom level at which camera icons are displayed.
     public var cameraIconMinZoom: Double

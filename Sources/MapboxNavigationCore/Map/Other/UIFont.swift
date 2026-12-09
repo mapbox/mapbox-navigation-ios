@@ -1,6 +1,6 @@
 import UIKit
 
-@_spi(MapboxInternal)
+@_spi(Internal)
 extension UIFont {
     public class var defaultRouteAnnotationTextFont: UIFont {
         .systemFont(ofSize: 18, weight: .semibold)

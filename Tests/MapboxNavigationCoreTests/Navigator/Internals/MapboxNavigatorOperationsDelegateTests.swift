@@ -3,7 +3,7 @@ import _MapboxNavigationHelpers
 import MapboxCommon_Private.MBXExpected
 import MapboxDirections
 @testable import MapboxNavigationNative_Private
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import XCTest
 
 final class MapboxNavigatorOperationsDelegateTests: TestCase {

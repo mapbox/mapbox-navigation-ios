@@ -1,5 +1,5 @@
 import MapboxMaps
-@_spi(MapboxInternal) import MapboxNavigationCore
+@_spi(Internal) import MapboxNavigationCore
 import UIKit
 
 /// The light style for Mapbox Navigation SDK.

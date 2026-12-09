@@ -1,7 +1,7 @@
 import _MapboxNavigationTestHelpers
 import MapboxDirections
 import MapboxMaps
-@_spi(ExperimentalMapboxAPI) @_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Experimental) @_spi(Internal) @testable import MapboxNavigationCore
 import Turf
 import UIKit
 import XCTest

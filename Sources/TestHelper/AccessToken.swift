@@ -1,7 +1,7 @@
 import Foundation
 import MapboxCommon
 import MapboxDirections
-@_spi(MapboxInternal) import MapboxNavigationCore
+@_spi(Internal) import MapboxNavigationCore
 
 extension Directions {
     public static func mock(credentials: Credentials = .mock()) -> Directions {

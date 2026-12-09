@@ -3,7 +3,7 @@ import Combine
 import Foundation
 import MapboxDirections
 @_spi(Restricted) import MapboxMaps
-@_spi(MapboxInternal) @_spi(MapboxCarPlayInternal) import MapboxNavigationCore
+@_spi(Internal) @_spi(CarPlayInternal) import MapboxNavigationCore
 
 /// ``CarPlayMapViewController`` is responsible for administering the Mapbox map, the interface styles and the map
 /// template buttons to display on CarPlay.
@@ -59,7 +59,7 @@ open class CarPlayMapViewController: UIViewController {
     ///
     /// Use this method after replacing ``NavigationMapView/puckType`` with a custom puck. The restored configuration
     /// depends on the connected CarPlay screen resolution.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     @MainActor
     public func restoreDefaultPuckType() {
         navigationMapView.puckType = defaultPuckType

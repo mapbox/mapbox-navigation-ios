@@ -2,8 +2,8 @@
 import _MapboxNavigationTestHelpers
 import CoreLocation
 import Foundation
-@_spi(MapboxInternal) @_spi(ExperimentalMapboxAPI) import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @_spi(Experimental) import MapboxDirections
+@_spi(Internal) @testable import MapboxNavigationCore
 import MapboxNavigationNative_Private
 import Turf
 import XCTest

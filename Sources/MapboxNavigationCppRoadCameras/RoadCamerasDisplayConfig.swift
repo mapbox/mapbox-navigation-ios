@@ -2,7 +2,7 @@ import Foundation
 internal import MapboxNavSdkRoadCameras
 
 /// Configuration for displaying road cameras on the map.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCamerasDisplayConfig: Sendable {
     /// The distance (in meters) at which to start showing the road cameras.
     public var startShowDistance: Int32

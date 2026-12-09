@@ -6,7 +6,7 @@ internal import MapboxNavSdkRoadCameras
 internal import MapboxNavSdkRoadCameras_Private
 
 /// Manager that monitors and manages road cameras withing the active navigation activity.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 @MainActor
 public final class RoadCamerasManager {
     let native: MapboxNavSdkRoadCameras.RoadCamerasManager

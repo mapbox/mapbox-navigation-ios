@@ -1,4 +1,4 @@
-@_spi(ExperimentalMapboxAPI) @testable import MapboxDirections
+@_spi(Experimental) @testable import MapboxDirections
 import Turf
 import XCTest
 

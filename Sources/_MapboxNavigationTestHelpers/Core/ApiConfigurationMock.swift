@@ -1,7 +1,7 @@
 import Foundation
 import MapboxCommon
 import MapboxDirections
-@_spi(MapboxInternal) import MapboxNavigationCore
+@_spi(Internal) import MapboxNavigationCore
 
 extension ApiConfiguration {
     public static func mock(accessToken: String = .mockedAccessToken, host: URL? = nil) -> Self {

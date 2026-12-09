@@ -3,7 +3,7 @@ import CoreLocation
 import MapboxDirections
 import MapboxMaps
 import MapboxNavigationCore
-@_spi(ExperimentalMapboxAPI) import MapboxNavigationUIKit
+@_spi(Experimental) import MapboxNavigationUIKit
 import UIKit
 
 class ViewController: UIViewController {

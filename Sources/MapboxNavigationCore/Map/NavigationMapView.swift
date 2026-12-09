@@ -46,7 +46,7 @@ open class NavigationMapView: UIView {
 
     /// Provides the possibility to use the manual layer order calculation approach.
     /// This property is`true` by default. Change this value to test a new rendering approach.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var useLegacyManualLayersOrderApproach: Bool {
         get { !mapStyleManager.shouldUseDeclarativeApproach }
         set { mapStyleManager.shouldUseDeclarativeApproach = !newValue }
@@ -163,7 +163,7 @@ open class NavigationMapView: UIView {
     /// tiles.
     ///   - useLegacyManualLayersOrderApproach: Provides the possibility to use the manual layer order calculation
     /// approach.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public init(
         location: AnyPublisher<CLLocation, Never>,
         routeProgress: AnyPublisher<RouteProgress?, Never>,
@@ -208,7 +208,7 @@ open class NavigationMapView: UIView {
     ///   - mapOptions: Rendering options used to initialize the underlying `MapView`. The pixel ratio must match the
     /// display that hosts the map and cannot be changed after initialization. This is particularly important for
     /// external displays such as CarPlay.
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public init(
         location: AnyPublisher<CLLocation, Never>,
         routeProgress: AnyPublisher<RouteProgress?, Never>,
@@ -414,7 +414,7 @@ open class NavigationMapView: UIView {
         didSet { updateCameraPadding() }
     }
 
-    @_spi(MapboxInternal) public var showsViewportDebugView: Bool = false {
+    @_spi(Internal) public var showsViewportDebugView: Bool = false {
         didSet { updateDebugViewportVisibility() }
     }
 
@@ -428,7 +428,7 @@ open class NavigationMapView: UIView {
     }
 
     /// Controls whether to show lane guidance callouts on intersections. Defaults to `false`.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var showsIntersectionLaneGuidance: Bool = false {
         didSet {
             updateIntersectionLaneGuidance(routeProgress: currentRouteProgress)
@@ -436,7 +436,7 @@ open class NavigationMapView: UIView {
     }
 
     /// Controls whether to show debug intersection marks on the route. Defaults to `false`.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var showsDebugIntersectionMarks: Bool = false {
         didSet {
             updateIntersectionAnnotations(routeProgress: currentRouteProgress)
@@ -477,7 +477,7 @@ open class NavigationMapView: UIView {
     ///
     /// This internal customization allows SDK-managed maps on compact external displays to use appropriately sized
     /// overlays while preserving the public mobile defaults. Values are clamped to `0.5...2.0`.
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public var routeLineWidthMultiplier = 1.0 {
         didSet {
             routeLineWidthMultiplier = routeLineWidthMultiplier.clamped(
@@ -544,7 +544,7 @@ open class NavigationMapView: UIView {
 
     /// When `false`, HD roads are forced off on map style load. Nav SDK iOS is currently
     /// incompatible with HD roads.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var allowsHDRoads = false {
         didSet {
             mapStyleManager.allowsHDRoads = allowsHDRoads
@@ -620,7 +620,7 @@ open class NavigationMapView: UIView {
         get { deprecatedRouteAnnotationMoreTimeTextColor }
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     @objc public dynamic var deprecatedRouteAnnotationMoreTimeTextColor: UIColor =
         .defaultRouteAnnotationMoreTimeTextColor
 
@@ -636,7 +636,7 @@ open class NavigationMapView: UIView {
         get { deprecatedRouteAnnotationLessTimeTextColor }
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     @objc public dynamic var deprecatedRouteAnnotationLessTimeTextColor: UIColor =
         .defaultRouteAnnotationLessTimeTextColor
     /// Configures the text font of the route annotations.
@@ -655,7 +655,7 @@ open class NavigationMapView: UIView {
     /// When enabled, route callouts will be created using the `routeCalloutViewProvider` instead of
     /// the default annotation approach. Must be set to `true` to use custom route callouts.
     /// Defaults to `false`.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var apiRouteCalloutViewProviderEnabled = false
 
     /// A provider that creates route callout views displayed on the map.
@@ -684,7 +684,7 @@ open class NavigationMapView: UIView {
     /// // or
     /// navigationMapView.showcaseRoutes(routes, routesPresentationStyle: .all())
     /// ```
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var routeCalloutViewProvider: RouteCalloutViewProvider? {
         didSet {
             if let defaultProvider = routeCalloutViewProvider as? DefaultRouteCalloutViewProvider {
@@ -704,7 +704,7 @@ open class NavigationMapView: UIView {
 
     /// Immediately updates the navigation camera to the latest calculated following target.
     /// - Returns: `true` if the camera and its state were updated; otherwise, `false`.
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     @discardableResult
     public func updateToFollowingImmediately() -> Bool {
         navigationCamera.updateToFollowingImmediately()
@@ -770,7 +770,7 @@ open class NavigationMapView: UIView {
     /// - Parameters:
     ///   - animated: `true` to animate the camera transition, or `false` to update it immediately.
     ///   - duration: Duration of the animation in seconds. Ignored when `animated` is `false`.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public func refitDisplayedRoutes(animated: Bool = false, duration: TimeInterval = 0.3) {
         guard let routes else { return }
 
@@ -785,7 +785,7 @@ open class NavigationMapView: UIView {
     /// Redraws the currently displayed routes with their existing annotation configuration.
     ///
     /// Does nothing when no routes are displayed.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public func redrawRoutes() {
         guard let routes else { return }
         show(routes, routeAnnotationKinds: routeAnnotationKinds)
@@ -813,7 +813,7 @@ open class NavigationMapView: UIView {
     /// zoom and pan the map. Defaults to `false`.
     /// - parameter duration: Duration of the animation (in seconds). In case if `animated` parameter
     /// is set to `false` this value is ignored. Defaults to `1`.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public func showcaseRoutes(
         _ navigationRoutes: NavigationRoutes,
         routesPresentationStyle: RoutesPresentationStyle = .all(),
@@ -898,7 +898,7 @@ open class NavigationMapView: UIView {
     /// To undo the effects of this method, use ``removeRoutes()`` method.
     /// - Parameters:
     ///   - navigationRoutes: ``NavigationRoutes`` to be displayed on the map.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public func showRoutes(_ navigationRoutes: NavigationRoutes) {
         show(navigationRoutes, routeAnnotationKinds: Set<RouteAnnotationKind>())
     }
@@ -1172,7 +1172,7 @@ open class NavigationMapView: UIView {
         }
     }
 
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var useLegacyEtaRouteAnnotations = false
 
     var mapStyleConfig: MapStyleConfig {

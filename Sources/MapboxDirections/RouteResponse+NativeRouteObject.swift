@@ -3,7 +3,7 @@ import Foundation
 extension RouteResponse {
     /// Thrown by ``nativeRouteObject(data:options:credentials:includesForeignMembers:)`` when this build of
     /// `MapboxDirections` has no native route object support.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public struct NativeRouteObjectUnavailableError: Error {}
 
     /// Builds a response holding exactly one route from the bytes of a Navigation Native route object
@@ -14,7 +14,7 @@ extension RouteResponse {
     ///   - data: The bytes of `getDirectionsRouteContext().getData()`. The returned route reads from them for as
     ///     long as it is native-backed, and keeps them alive.
     ///   - includesForeignMembers: Mirrors `CodingUserInfoKey.includesForeignMembers`.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public static func nativeRouteObject(
         data: NSData,
         options: ResponseOptions,

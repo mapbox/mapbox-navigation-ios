@@ -1,7 +1,7 @@
 import Combine
 import MapboxDirections
 import MapboxMaps
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import TestHelper
 import Turf
 import XCTest

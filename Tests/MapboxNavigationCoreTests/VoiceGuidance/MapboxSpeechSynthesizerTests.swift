@@ -1,7 +1,7 @@
 import _MapboxNavigationTestHelpers
 import Combine
 import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 @testable import MapboxNavigationNative_Private
 import XCTest
 

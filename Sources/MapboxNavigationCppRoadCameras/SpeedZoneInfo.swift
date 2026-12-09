@@ -4,7 +4,7 @@ internal import MapboxNavSdkRoadCameras
 
 /// Information about a speed zone, including entry, middle, and exit cameras.
 /// Speed zones represent areas monitored for speed enforcement with cameras at entry, middle, and/or exit points.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct SpeedZoneInfo: Sendable, Equatable {
     /// Unique identifier for the speed zone.
     public let zoneId: String

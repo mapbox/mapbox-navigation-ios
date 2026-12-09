@@ -3,7 +3,7 @@ import Foundation
 import Turf
 
 /// Represents the type of road camera.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct CameraType: RawRepresentable, Codable, Equatable, Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
 
@@ -38,7 +38,7 @@ public struct CameraType: RawRepresentable, Codable, Equatable, Hashable, Sendab
 }
 
 /// Represents the type of camera sensor location within a zone.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct SensorType: RawRepresentable, Codable, Equatable, Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
 
@@ -61,7 +61,7 @@ public struct SensorType: RawRepresentable, Codable, Equatable, Hashable, Sendab
 }
 
 /// Road camera representation.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCamera: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case isActive = "active"

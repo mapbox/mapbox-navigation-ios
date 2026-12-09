@@ -5,7 +5,7 @@ import Turf
 
 /// Additional reasonable routes besides the main roure that visit waypoints.
 public struct AlternativeRoute: @unchecked Sendable {
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public let nativeRoute: RouteInterface
     let requestOptions: ResponseOptions
 

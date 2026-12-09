@@ -24,7 +24,7 @@ public struct ApiConfiguration: Sendable, Equatable {
     /// A Mapbox [access token](https://www.mapbox.com/help/define-access-token/) used to authorize Mapbox API requests.
     public let accessToken: String
     /// An optional hostname to the server API. Defaults to `api.mapbox.com`.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public let endPoint: URL
 
     /// Initializes ``ApiConfiguration`` instance.
@@ -40,7 +40,7 @@ public struct ApiConfiguration: Sendable, Equatable {
     ///   - accessToken: A Mapbox [access token](https://www.mapbox.com/help/define-access-token/) used to authorize
     /// Mapbox API requests.
     ///   - endPoint: An optional hostname to the server API.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public init(
         accessToken: String,
         endPoint: URL?

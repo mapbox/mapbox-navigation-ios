@@ -57,7 +57,7 @@ public struct NavigationSession: Codable, Equatable, @unchecked Sendable {
 }
 
 extension NavigationSession {
-    @_spi(MapboxInternal) public var _lastHistoryFileName: String? { lastHistoryFileName }
+    @_spi(Internal) public var _lastHistoryFileName: String? { lastHistoryFileName }
 }
 
 extension NavigationSession {

@@ -2,9 +2,9 @@ import _MapboxNavigationHelpers
 @preconcurrency import Combine
 import MapboxDirections
 import MapboxMaps
-@_spi(ExperimentalMapboxAPI) import MapboxNavigationCore
+@_spi(Experimental) import MapboxNavigationCore
 
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public class CustomRouteCalloutViewProvider: RouteCalloutViewProvider {
     private static let similarTimeThreshold: TimeInterval = 180.0
 

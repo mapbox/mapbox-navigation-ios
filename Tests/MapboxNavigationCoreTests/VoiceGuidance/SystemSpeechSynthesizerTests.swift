@@ -2,7 +2,7 @@ import _MapboxNavigationTestHelpers
 import AVFoundation
 import Combine
 import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import XCTest
 
 final class SystemSpeechSynthesizerTests: XCTestCase {

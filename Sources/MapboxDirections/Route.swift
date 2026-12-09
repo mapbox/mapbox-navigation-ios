@@ -190,7 +190,7 @@ extension Route {
         }
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var isNativeBacked: Bool {
         if case .native = deferred { return true }
         return false

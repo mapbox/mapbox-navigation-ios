@@ -484,7 +484,7 @@ public struct RouteLeg: Codable, ForeignMemberContainer, Equatable, Sendable {
     private let segmentRangesCache = SegmentRangesCache()
 
     /// The road cameras collection along the route leg.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var roadCameras: [RoadCamera]?
 }
 
@@ -639,7 +639,7 @@ extension RouteLeg {
         }
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var isNativeBacked: Bool {
         if case .native = deferred { return true }
         return false

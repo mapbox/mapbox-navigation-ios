@@ -4,7 +4,7 @@ import Foundation
 @testable import MapboxDirections
 import MapboxMaps
 @testable import MapboxNavigationCore
-@_spi(MapboxCarPlaySearchInternal) @testable import MapboxNavigationUIKit
+@_spi(CarPlaySearchInternal) @testable import MapboxNavigationUIKit
 import TestHelper
 import XCTest
 

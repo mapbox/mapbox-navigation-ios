@@ -1,6 +1,6 @@
 import CoreLocation
 import Foundation
-@_spi(MapboxInternal) import MapboxDirections
+@_spi(Internal) import MapboxDirections
 import class MapboxNavigationNative_Private.NavigationStatus
 import class MapboxNavigationNative_Private.UpcomingRouteAlert
 import Turf

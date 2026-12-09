@@ -1,7 +1,7 @@
 import CoreLocation
 import Turf
 
-@_spi(MapboxInternal)
+@_spi(Internal)
 extension Array where Iterator.Element == CLLocationCoordinate2D {
     public func sliced(
         from: CLLocationCoordinate2D? = nil,

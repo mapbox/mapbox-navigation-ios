@@ -31,7 +31,7 @@ extension ViewportDataSource {
         return mapViewBearing + bearing.shortestRotation(angle: mapViewBearing)
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public func zoom(
         _ coordinates: [CLLocationCoordinate2D],
         mapView: MapView?,

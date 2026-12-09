@@ -363,7 +363,7 @@ open class RouteOptions: DirectionsOptions, @unchecked Sendable {
     /// ``ProfileIdentifier/automobileAvoidingTraffic``.
     ///
     /// - Note: This is a beta feature of the Directions API and is subject to change.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     open var excludedLocations: [LocationCoordinate2D] = []
 
     /// The number that influences whether the route should prefer or avoid alleys or narrow service roads between

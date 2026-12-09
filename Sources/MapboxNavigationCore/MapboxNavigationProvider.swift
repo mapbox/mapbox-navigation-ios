@@ -419,7 +419,7 @@ extension MapboxNavigationProvider {
     ///
     /// The handle instance is stable for the lifetime of this provider; its internal navigator is
     /// updated when the native navigator is recreated (e.g. offline restart).
-    @_spi(MapboxInternal)
+    @_spi(Experimental)
     @MainActor
     public var navigatorHandle: NavigatorHandle {
         installNavigatorOperationsDelegateIfNeeded()

@@ -2,7 +2,7 @@
 import Combine
 import CoreLocation
 import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import MapboxNavigationNative_Private
 import UIKit
 import XCTest

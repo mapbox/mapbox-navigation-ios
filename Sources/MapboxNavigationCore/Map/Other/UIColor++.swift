@@ -1,7 +1,7 @@
 import MapboxMaps
 import UIKit
 
-@_spi(MapboxInternal)
+@_spi(Internal)
 extension UIColor {
     public class var defaultTintColor: UIColor { #colorLiteral(red: 0.1843137255, green: 0.4784313725, blue: 0.7764705882, alpha: 1) }
 

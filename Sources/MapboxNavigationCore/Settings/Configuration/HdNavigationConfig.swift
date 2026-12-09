@@ -1,7 +1,7 @@
 import Foundation
 
 /// Configuration for Navigator HD localization and HD tile access.
-@_spi(MapboxInternal)
+@_spi(Internal)
 public struct HdNavigationConfig: Equatable, Sendable {
     /// When `true`, Navigator HD localization is enabled via custom config (`navigation.hd.enabled`).
     public var enabled: Bool

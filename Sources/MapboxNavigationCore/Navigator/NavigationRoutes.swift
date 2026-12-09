@@ -138,7 +138,7 @@ public struct NavigationRoutes: Equatable, @unchecked Sendable {
         self.foreignMembers = foreignMembers
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public init(routeResponse: RouteResponse, routeIndex: Int, responseOrigin: RouterOrigin) async throws {
         try await self.init(
             routeResponse: routeResponse,
@@ -466,7 +466,7 @@ public struct NavigationRoute: Sendable {
     /// Options used to request this route.
     public let requestOptions: ResponseOptions
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public let nativeRouteInterface: RouteInterface
 
     @available(*, deprecated, message: "This property is no longer supported.")

@@ -8,7 +8,7 @@ internal import MapboxNavSdkMapComponents
 @_spi(Internal) @_spi(Marshalling) import MapboxCoreMaps.Map
 
 /// Manager that renders the road cameras on the map.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 @MainActor
 public final class RoadCamerasMapController {
     private let native: MapboxNavSdkRoadCameras.RoadCamerasMapController

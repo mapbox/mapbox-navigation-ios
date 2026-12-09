@@ -3,9 +3,9 @@ import CarPlayTestHelper
 import Combine
 import MapboxDirections
 import MapboxMaps
-@_spi(MapboxCarPlayInternal) @testable import MapboxNavigationCore
-@_spi(ExperimentalMapboxAPI)
-@_spi(MapboxCarPlaySearchInternal)
+@_spi(CarPlayInternal) @testable import MapboxNavigationCore
+@_spi(Experimental)
+@_spi(CarPlaySearchInternal)
 @testable import MapboxNavigationUIKit
 import QuartzCore
 @testable import TestHelper

@@ -122,7 +122,7 @@ public class NavigationCamera {
 
     /// Immediately updates the camera to the latest calculated following target.
     /// - Returns: `true` if the camera and its state were updated; otherwise, `false`.
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     @discardableResult
     public func updateToFollowingImmediately() -> Bool {
         guard let cameraOptions = calculatedCameraOptions(for: .following),

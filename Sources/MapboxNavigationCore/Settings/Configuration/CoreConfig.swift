@@ -92,7 +92,7 @@ public struct CoreConfig: Equatable {
     public let tilestoreConfig: TileStoreConfiguration
 
     /// Navigator HD localization and HD tiles configuration for HD Lite / HD rendering.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var hdNavigationConfig: HdNavigationConfig = .disabled
 
     /// Configuration for Text-To-Speech engine used.

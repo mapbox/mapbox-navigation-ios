@@ -1,6 +1,6 @@
 import CarPlay
 
-@_spi(MapboxCarPlaySearchInternal)
+@_spi(CarPlaySearchInternal)
 public protocol CarPlaySearchControllerInternalDelegate {
     func selectSuggestion(item: CPSelectableListItem, completion: @escaping () -> Void)
 }

@@ -1243,7 +1243,7 @@ extension RouteStep {
         }
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var isNativeBacked: Bool {
         if case .native = deferred { return true }
         return false
@@ -1251,7 +1251,7 @@ extension RouteStep {
 
     /// The number of coordinates in ``shape``, or `nil` when the step has no shape. A `.native` step answers from
     /// the buffer without building the shape.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     public var shapeCoordinateCount: Int? {
         deferred.read(plain: { $0.shape?.coordinates.count }, native: { $0.shapeCoordinateCount })
     }

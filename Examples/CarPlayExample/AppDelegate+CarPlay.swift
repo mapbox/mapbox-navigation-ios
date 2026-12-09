@@ -3,7 +3,7 @@ import MapboxDirections
 import MapboxGeocoder
 import MapboxMaps
 import MapboxNavigationCore
-@_spi(MapboxCarPlayInternal) import MapboxNavigationUIKit
+@_spi(CarPlayInternal) import MapboxNavigationUIKit
 import UIKit
 
 extension NavigationGeocodedPlacemark {

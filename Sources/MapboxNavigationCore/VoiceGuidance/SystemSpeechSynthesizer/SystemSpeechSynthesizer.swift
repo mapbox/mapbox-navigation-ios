@@ -3,7 +3,7 @@ import Combine
 import MapboxDirections
 
 /// ``SpeechSynthesizing`` implementation, using ``AVSpeechSynthesizer``.
-@_spi(MapboxInternal)
+@_spi(Internal)
 public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing {
     private let _voiceInstructions: PassthroughSubject<VoiceInstructionEvent, Never> = .init()
     public var voiceInstructions: AnyPublisher<VoiceInstructionEvent, Never> {

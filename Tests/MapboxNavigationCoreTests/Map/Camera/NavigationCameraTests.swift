@@ -2,7 +2,7 @@ import _MapboxNavigationTestHelpers
 import Combine
 import MapboxDirections
 import MapboxMaps
-@_spi(MapboxCarPlayInternal) @testable import MapboxNavigationCore
+@_spi(CarPlayInternal) @testable import MapboxNavigationCore
 import MapboxNavigationNative_Private
 import Turf
 import XCTest

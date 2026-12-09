@@ -3,7 +3,7 @@ import Foundation
 internal import MapboxNavSdkRoadCameras
 
 /// Active guidance information for a road camera.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCameraActiveGuidanceInfo: Sendable, Equatable {
     /// The unique identifier of the route.
     public let routeId: String

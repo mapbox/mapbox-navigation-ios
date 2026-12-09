@@ -1,6 +1,6 @@
 import _MapboxNavigationHelpers
 import Foundation
-@_spi(MapboxInternal) import MapboxDirections
+@_spi(Internal) import MapboxDirections
 @preconcurrency import MapboxNavigationNative_Private
 
 /// Turns a NavNative `RouteInterface` into a `RouteResponse`.

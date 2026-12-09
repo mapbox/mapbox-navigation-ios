@@ -1,5 +1,5 @@
 
-@testable @_spi(MapboxInternal) import MapboxNavigationCore
+@testable @_spi(Internal) import MapboxNavigationCore
 @testable import MapboxNavigationNative_Private
 import XCTest
 

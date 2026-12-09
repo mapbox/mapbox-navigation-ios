@@ -1,6 +1,6 @@
 import _MapboxNavigationTestHelpers
 import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import XCTest
 
 final class RemoteSpeechSynthesizerTests: XCTestCase {

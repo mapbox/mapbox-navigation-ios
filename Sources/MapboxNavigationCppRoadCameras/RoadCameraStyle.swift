@@ -7,7 +7,7 @@ internal import MapboxNavSdkRoadCameras
 import UIKit
 
 /// The visual style for a road camera icon.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCameraStyle: Sendable {
     /// The camera image.
     public let image: UIImage
@@ -38,7 +38,7 @@ extension RoadCameraStyle {
 }
 
 /// Provider interface for road camera icons customization.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public protocol RoadCamerasIconProvider {
     func provideIcon(for roadCamera: RoadCamera) -> RoadCameraStyle?
 }

@@ -43,7 +43,7 @@ public class CarPlayManager: NSObject {
     ///
     /// This property is `true` by default. Setting it to `false` does not affect visibility rules for panning, route
     /// preview, non-following camera states, or an available recenter action.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     @MainActor
     public var hidesSpeedLimitViewWithMapControls = true {
         didSet {
@@ -366,19 +366,19 @@ public class CarPlayManager: NSObject {
     }
 
     @MainActor
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public var browsingNavigationMapView: NavigationMapView? {
         return carPlayMapViewController?.navigationMapView
     }
 
     @MainActor
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public var guidanceNavigationMapView: NavigationMapView? {
         return carPlayNavigationViewController?.navigationMapView
     }
 
     @MainActor
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public var activeNavigationMapView: NavigationMapView? {
         guidanceNavigationMapView ?? browsingNavigationMapView
     }
@@ -439,7 +439,7 @@ public class CarPlayManager: NSObject {
         return altsButton
     }()
 
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public func showAlternativesListTemplate() {
         guard let template = carPlayNavigationViewController?.alternativesListTemplate() else {
             return
@@ -798,7 +798,7 @@ extension CarPlayManager {
     /// Same as ``previewRoutes(to:)`` but additionally attaches a ``SearchResultRecord`` to every route choice,
     /// retrievable from `CarPlayManagerDelegate.carPlayManager(_:selectedPreviewFor:using:)` via
     /// ``CPRouteChoice/searchResult``.
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func previewRoutes(to destination: Waypoint, searchResultRecord: SearchResultRecord?) async {
         guard let carPlayMapViewController = await carPlayMapViewController,
               let userLocation = await carPlayMapViewController.navigationMapView.mapView.location.latestLocation
@@ -837,7 +837,7 @@ extension CarPlayManager {
         await previewRoutes(between: waypoints, searchResultRecord: nil)
     }
 
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func previewRoutes(between waypoints: [Waypoint], searchResultRecord: SearchResultRecord?) async {
         let options = NavigationRouteOptions(waypoints: waypoints)
         await previewRoutes(for: options, searchResultRecord: searchResultRecord)
@@ -866,7 +866,7 @@ extension CarPlayManager {
         await previewRoutes(for: options, searchResultRecord: nil)
     }
 
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func previewRoutes(for options: RouteOptions, searchResultRecord: SearchResultRecord?) async {
         let task = await core.routingProvider().calculateRoutes(options: options)
         await didCalculate(task, for: options, searchResultRecord: searchResultRecord)
@@ -878,7 +878,7 @@ extension CarPlayManager {
         await previewRoutes(for: routes, searchResultRecord: nil)
     }
 
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func previewRoutes(for routes: NavigationRoutes, searchResultRecord: SearchResultRecord?) async {
         guard shouldPreviewRoutes(for: routes) else { return }
         guard let trip = await CPTrip(
@@ -1468,7 +1468,7 @@ extension CarPlayManager {
     }
 
     @MainActor
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func previewRoutes(with searchResults: [SearchResultRecord]) async throws {
         try await submitPreviewRequest(.searchResults(searchResults))
     }
@@ -1783,7 +1783,7 @@ extension CarPlayManager: CPMapTemplateDelegate {
     }
 
     @MainActor
-    @_spi(MapboxCarPlaySearchInternal)
+    @_spi(CarPlaySearchInternal)
     public func clearMapAnnotations() {
         fetchedSearchResults = []
         carPlayMapViewController?.removeSearchResultsAnnotations()
@@ -2391,7 +2391,7 @@ extension CarPlayManager: CarPlayMapViewControllerDelegate {
         )
     }
 
-    @_spi(MapboxCarPlayInternal)
+    @_spi(CarPlayInternal)
     public func carPlayMapViewController(
         _ carPlayMapViewController: CarPlayMapViewController,
         didSetup navigationMapView: NavigationMapView

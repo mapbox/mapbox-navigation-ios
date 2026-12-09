@@ -78,7 +78,7 @@ public struct AttributeOptions: CustomValueOptionSet, CustomStringConvertible, E
     /// Road cameras along the road leg:
     ///
     /// When this attribute is specified, the ``RouteLeg/roadCameras`` property is filled with relevant data.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public static let roadCamera = AttributeOptions(rawValue: 1 << 8)
 
     /// Creates an ``AttributeOptions`` from the given description strings.

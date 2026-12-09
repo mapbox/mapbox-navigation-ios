@@ -20,7 +20,7 @@ import MapboxMaps
 /// navigationMapView.routeCalloutViewProvider = DefaultRouteCalloutViewProvider(sessionController: sessionController)
 /// navigationMapView.showRoutes(routes)
 /// ```
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public final class DefaultRouteCalloutViewProvider: RouteCalloutViewProvider {
     private static let similarTimeThreshold: TimeInterval = 180.0
 
@@ -47,7 +47,7 @@ public final class DefaultRouteCalloutViewProvider: RouteCalloutViewProvider {
     ///
     /// ``NavigationMapView`` supplies its own style when the provider is assigned to it; until a style is supplied the
     /// provider creates no callouts.
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     @MainActor
     public func applyDefaultStyle() {
         mapStyleConfig = .routeCalloutDefaults

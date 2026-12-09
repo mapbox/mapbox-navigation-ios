@@ -1,6 +1,6 @@
 import CoreLocation
 import Foundation
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import XCTest
 
 public final class NavigationTelemetryManagerSpy: NavigationTelemetryManager {

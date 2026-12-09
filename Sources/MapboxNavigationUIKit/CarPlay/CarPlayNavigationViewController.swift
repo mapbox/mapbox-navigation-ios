@@ -3,7 +3,7 @@ import CarPlay
 import Combine
 import Foundation
 import MapboxDirections
-@_spi(MapboxCarPlayInternal) import MapboxNavigationCore
+@_spi(CarPlayInternal) import MapboxNavigationCore
 @_spi(Restricted) import MapboxMaps
 
 let CarPlayAlternativeIDKey: String = "MBCarPlayAlternativeID"
@@ -591,7 +591,7 @@ open class CarPlayNavigationViewController: UIViewController {
     ///
     /// Use this method after replacing ``NavigationMapView/puckType`` with a custom puck. The restored configuration
     /// depends on the connected CarPlay screen resolution.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     @MainActor
     public func restoreDefaultPuckType() {
         navigationMapView?.puckType = defaultPuckType

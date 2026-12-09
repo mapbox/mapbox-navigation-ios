@@ -190,7 +190,7 @@ public actor MapboxCopilot {
         return await handleHistoryDump(for: immutableSession, removesHistoryDump: removesHistoryDump)
     }
 
-    @_spi(MapboxInternal)
+    @_spi(Internal)
     @discardableResult
     public func dumpNavigationSession() async throws -> URL? {
         guard var session = currentSession else {

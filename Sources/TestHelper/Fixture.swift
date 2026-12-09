@@ -1,7 +1,7 @@
 import CoreLocation
 import Foundation
 import MapboxDirections
-@_spi(MapboxInternal) @testable import MapboxNavigationCore
+@_spi(Internal) @testable import MapboxNavigationCore
 import Turf
 import UIKit.UIImage
 

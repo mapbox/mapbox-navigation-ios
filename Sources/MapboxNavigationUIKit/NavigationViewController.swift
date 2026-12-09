@@ -254,7 +254,7 @@ open class NavigationViewController: UIViewController, NavigationStatusPresenter
     /// ``NavigationViewControllerDelegate/navigationViewControllerDidDismiss(_:byCanceling:)``.
     ///
     /// Defaults to `true`.
-    @_spi(ExperimentalMapboxAPI)
+    @_spi(Experimental)
     public var stopsActiveGuidanceOnDismiss: Bool = true
 
     var tunnelAuthority: TunnelAuthority = .liveValue

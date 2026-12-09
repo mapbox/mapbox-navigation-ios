@@ -2,7 +2,7 @@ import Foundation
 internal import MapboxNavSdkRoadCameras
 
 /// Road camera type.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCameraType: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int
 

@@ -3,7 +3,7 @@ import CarPlayTestHelper
 import Combine
 import MapboxMaps
 @testable import MapboxNavigationCore
-@_spi(ExperimentalMapboxAPI) @testable import MapboxNavigationUIKit
+@_spi(Experimental) @testable import MapboxNavigationUIKit
 @testable import TestHelper
 import Turf
 import XCTest

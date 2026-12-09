@@ -8,8 +8,8 @@ import Combine
 import CoreLocation
 
 // Route callouts customization API is currently experimental thus import of MapboxNavigationCore
-// with @_spi(ExperimentalMapboxAPI) is required to obtain access to it.
-@_spi(ExperimentalMapboxAPI) import MapboxNavigationCore
+// with @_spi(Experimental) is required to obtain access to it.
+@_spi(Experimental) import MapboxNavigationCore
 import MapboxNavigationUIKit
 import UIKit
 

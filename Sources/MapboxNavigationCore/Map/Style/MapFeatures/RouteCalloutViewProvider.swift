@@ -9,7 +9,7 @@ import UIKit
 /// of route callouts to match their application's design and requirements.
 ///
 /// - Note: This protocol must be implemented on the main actor as it deals with UI components.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 @MainActor
 public protocol RouteCalloutViewProvider {
     /// The configurations for how the route callout views should be anchored to the map.
@@ -40,7 +40,7 @@ public protocol RouteCalloutViewProvider {
 /// This struct encapsulates a `UIView` that will be displayed as a route callout,
 /// together with configuration for where along the route it can be placed and how it should respond
 /// to changes in anchor configuration.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RouteCalloutViewContainer {
     /// The default range of allowable positions along a route where a callout can be placed.
     ///

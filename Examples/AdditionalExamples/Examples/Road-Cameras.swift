@@ -6,9 +6,9 @@
 
 import Combine
 import CoreLocation
-@_spi(ExperimentalMapboxAPI) import MapboxDirections
-@_spi(MapboxInternal) import MapboxNavigationCore
-@_spi(ExperimentalMapboxAPI) import MapboxNavigationCppRoadCameras
+@_spi(Experimental) import MapboxDirections
+@_spi(Experimental) import MapboxNavigationCore
+@_spi(Experimental) import MapboxNavigationCppRoadCameras
 import MapboxNavigationUIKit
 import UIKit
 

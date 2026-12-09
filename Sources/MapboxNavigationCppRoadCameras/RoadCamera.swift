@@ -3,7 +3,7 @@ import Foundation
 internal import MapboxNavSdkRoadCameras
 
 /// A road camera on the map.
-@_spi(ExperimentalMapboxAPI)
+@_spi(Experimental)
 public struct RoadCamera: Sendable, Identifiable, Equatable {
     /// The type of the road camera.
     public let type: RoadCameraType
