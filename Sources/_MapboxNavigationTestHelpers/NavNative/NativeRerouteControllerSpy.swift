@@ -26,4 +26,22 @@ public class NativeRerouteControllerSpy: RerouteControllerInterface {
         setOptionsAdapterCalled = true
         passedRouteOptionsAdapter = routeRequestOptionsAdapter
     }
+
+    public var pauseReroutesCalled = false
+    public var resumeReroutesCalled = false
+    public var reroutesPausedValue = false
+
+    public func pauseReroutes() {
+        pauseReroutesCalled = true
+        reroutesPausedValue = true
+    }
+
+    public func resumeReroutes() {
+        resumeReroutesCalled = true
+        reroutesPausedValue = false
+    }
+
+    public func reroutesPaused() -> Bool {
+        reroutesPausedValue
+    }
 }
