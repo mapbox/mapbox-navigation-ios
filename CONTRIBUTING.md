@@ -15,7 +15,7 @@ Before reporting a bug here, please determine whether the issue lies with the na
 When reporting a bug in the navigation SDK itself, please indicate:
 
 * The version of MapboxNavigation or MapboxCoreNavigation you installed
-* The version of CocoaPods, Carthage, or Swift Package Manager that you used to install the package
+* The version of Carthage or Swift Package Manager that you used to install the package
 * The version of Xcode you used to build the package
 * The iOS version and device model on which you experienced the issue
 * Any relevant settings in `NavigationRouteOptions` or `NavigationMatchOptions`

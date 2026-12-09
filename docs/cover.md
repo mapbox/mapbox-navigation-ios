@@ -8,6 +8,8 @@ The Mapbox Navigation SDK and Core Navigation are compatible with applications w
 
 ## Installation
 
+Version 2.23.0 is the final version available through CocoaPods. To install version 2.23.1 or later, use Swift Package Manager.
+
 ### Using Swift Package Manager
 
 To install the MapboxNavigation framework in an application using [Swift Package Manager](https://swift.org/package-manager/):
@@ -32,29 +34,6 @@ To install the MapboxCoreNavigation framework in another package rather than an 
 // Latest prerelease
 .package(name: "MapboxNavigation", url: "https://github.com/mapbox/mapbox-navigation-ios.git", from: "${SHORT_VERSION}")
 ```
-
-### Using CocoaPods
-
-To install the MapboxNavigation framework using [CocoaPods](https://cocoapods.org/):
-
-1. Go to your [Mapbox account dashboard](https://account.mapbox.com/) and create an access token that has the `DOWNLOADS:READ` scope. **PLEASE NOTE: This is not the same as your production Mapbox API token. Make sure to keep it private and do not insert it into any Info.plist file.** Create a file named `.netrc` in your home directory if it doesn’t already exist, then add the following lines to the end of the file:
-   ```
-   machine api.mapbox.com 
-     login mapbox
-     password PRIVATE_MAPBOX_API_TOKEN
-   ```
-   where _PRIVATE_MAPBOX_API_TOKEN_ is your Mapbox API token with the `DOWNLOADS:READ` scope. 
-
-1. Create a [Podfile](https://guides.cocoapods.org/syntax/podfile.html) with the following specification:
-   ```ruby
-   # Latest stable release
-   pod 'MapboxNavigation', '~> ${MINOR_VERSION}'
-   # Latest prerelease
-   pod 'MapboxCoreNavigation', :git => 'https://github.com/mapbox/mapbox-navigation-ios.git', :tag => 'v${SHORT_VERSION}'
-   pod 'MapboxNavigation', :git => 'https://github.com/mapbox/mapbox-navigation-ios.git', :tag => 'v${SHORT_VERSION}'
-   ```
-
-1. Run `pod repo update && pod install` and open the resulting Xcode workspace.
 
 ## Configuration
 

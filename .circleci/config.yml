@@ -246,11 +246,6 @@ step-library:
       restore_cache:
         keys:
           - nav-cache-v{{ .Environment.CARTHAGE_CACHE_VERSION }}-{{ .Environment.CIRCLE_JOB }}-{{ checksum "Cartfile.resolved" }}
-  - &restore-cache-cocoapods
-      restore_cache:
-        keys:
-          - nav-cache-pod-v1-{{ .Environment.CIRCLE_JOB }}-{{ checksum "Tests/CocoaPodsTest/PodInstall/Podfile.lock" }}
-          - nav-cache-pod-v1
 
   - &restore-cache-gems
       restore_cache:
@@ -269,23 +264,6 @@ step-library:
           key: 1-gems-{{ checksum "Gemfile.lock" }}
           paths:
             - vendor/bundle
-
-  - &save-cache-cocoapods
-      save_cache:
-        key: nav-cache-pod-v1-{{ .Environment.CIRCLE_JOB }}-{{ checksum "Tests/CocoaPodsTest/PodInstall/Podfile.lock" }}
-        paths:
-          - Tests/CocoaPodsTest/PodInstall/Pods
-
-  - &restore-cache-podmaster
-      restore_cache:
-        keys:
-          - podmaster-cache
-
-  - &save-cache-podmaster
-      save_cache:
-        key: podmaster-cache
-        paths:
-          - "~/.cocoapods/repos/master"
 
   - &prepare-mapbox-file
       run:
@@ -330,66 +308,6 @@ step-library:
           python3 scripts/trigger-metrics.py
 
 jobs:
-  pod-job:
-    parameters:
-      update:
-        type: boolean
-        default: false
-      xcode:
-        type: string
-        default: "26.6.0"
-      lint:
-        type: boolean
-        default: false
-      archive:
-        type: boolean
-        default: false
-    macos:
-      xcode: << parameters.xcode >>
-    resource_class: m4pro.medium
-    environment:
-      HOMEBREW_NO_AUTO_UPDATE: 1
-    steps:
-      - checkout
-      - *restore-cache-gems
-      - *restore-cache-podmaster
-      - *restore-cache-cocoapods
-      - *install-gems
-      - *prepare-mapbox-file
-      - *prepare-netrc-file
-      - macos/install-rosetta
-      - *update-carthage-version
-      - when:
-          condition: << parameters.update >>
-          steps:
-            - run: cd Tests/CocoaPodsTest/PodInstall && bundle exec pod update --repo-update
-      - unless:
-          condition: << parameters.update >>
-          steps:
-            - run: cd Tests/CocoaPodsTest/PodInstall && bundle exec pod install --repo-update
-      - run: cd Tests/CocoaPodsTest/PodInstall && xcodebuild -workspace PodInstall.xcworkspace -scheme PodInstall -destination 'generic/platform=iOS Simulator' -sdk iphonesimulator clean build
-      - when:
-          condition: << parameters.archive >>
-          steps:
-            - run: cd Tests/CocoaPodsTest/PodInstall && xcodebuild -workspace PodInstall.xcworkspace -scheme PodInstall -destination 'generic/platform=iOS Simulator' -sdk iphonesimulator clean archive CODE_SIGNING_ALLOWED="NO"
-      - when:
-          condition: << parameters.lint >>
-          steps:
-            - run: find . -path '*.podspec' -exec perl -pi -e 's/.+\.social_media_url.+//' {} \;
-            - run:
-                name: Lint MapboxCoreNavigation.podspec
-                command: |
-                  bundle exec pod lib lint MapboxCoreNavigation.podspec --allow-warnings --no-ansi | tee lint.log
-                  # Known warnings, remove the filter and --allow-warnings once the @_implementationOnly imports are migrated.
-                  if grep -E '^ *- WARN' lint.log | grep -v "using '@_implementationOnly' without enabling library evolution"; then
-                    echo "pod lib lint reported new warnings, see above."
-                    exit 1
-                  fi
-      - *save-cache-podmaster
-      - *save-cache-cocoapods
-      - *save-cache-gems
-      - notify-build-finished
-
   build-job:
     parameters:
       xcode:
@@ -811,7 +729,6 @@ jobs:
     steps:
       - checkout
       - *restore-cache-gems
-      - *restore-cache-podmaster
       - *install-gems
       - *prepare-netrc-file
       - *add-github-to-known-hosts
@@ -824,32 +741,6 @@ jobs:
             git config --global user.email no-reply@mapbox.com && git config --global user.name mapbox-ci
             VERSION=$( echo << pipeline.git.branch >> | sed 's/^trigger-update-version-//' )
             ./scripts/update-version.sh $VERSION
-      - *save-cache-podmaster
-      - *save-cache-gems
-
-  distribute-version-job:
-    parameters:
-      xcode:
-        type: string
-        default: "26.6.0"
-    macos:
-      xcode: << parameters.xcode >>
-    environment:
-      HOMEBREW_NO_AUTO_UPDATE: 1
-    resource_class: m4pro.medium
-    steps:
-      - checkout
-      - *restore-cache-gems
-      - *restore-cache-podmaster
-      - *install-gems
-      - *prepare-netrc-file
-      - *add-github-to-known-hosts
-      - install-mbx-ci
-      - run:
-          name: Update version
-          no_output_timeout: 20m
-          command: python3 scripts/distribute-version.py
-      - *save-cache-podmaster
       - *save-cache-gems
 
   pre-snapshot-check:
@@ -981,18 +872,6 @@ workflows:
             spm: true
             codecoverage: false
             context: Slack Orb
-        - pod-job:
-            name: "Xcode_26.6 pod install"
-            update: false
-            xcode: "26.6.0"
-            archive: true
-            context: Slack Orb
-        - pod-job:
-            name: "Xcode_26.6 pod update"
-            update: true
-            xcode: "26.6.0"
-            lint: true
-            context: Slack Orb
         - build-example:
             name: "Build Example"
             context: Slack Orb
@@ -1033,9 +912,3 @@ workflows:
           filters:
             branches:
               only: /^trigger-update-version-.*/
-  distribute-version-workflow:
-    jobs:
-      - distribute-version-job:
-          filters:
-            branches:
-              only: /^trigger-distribute-version-.*/
