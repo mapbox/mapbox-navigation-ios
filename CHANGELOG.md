@@ -1,25 +1,11 @@
 # Changes to the Mapbox Navigation SDK for iOS
 
-## 3.37.0
+## 3.35.5
 
 ### Packaging
 
-* MapboxNavigationCore now requires [MapboxMaps v11.37.0](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.37.0)
-* MapboxNavigationCore now requires [MapboxNavigationNative v324.37.0](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.37.0)
-
-## 3.37.0-rc.2
-
-### Packaging
-
-* MapboxNavigationCore now requires [MapboxMaps v11.37.0-rc.2](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.37.0-rc.2)
-* MapboxNavigationCore now requires [MapboxNavigationNative v324.37.0-rc.2](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.37.0-rc.2)
-
-## 3.32.6
-
-### Packaging
-
-* MapboxNavigationCore now requires [MapboxMaps v11.32.6](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.32.6)
-* MapboxNavigationCore now requires [MapboxNavigationNative v324.32.6](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.32.6)
+* MapboxNavigationCore now requires [MapboxMaps v11.35.5](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.35.5)
+* MapboxNavigationCore now requires [MapboxNavigationNative v324.35.5](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.35.5)
 
 ## 3.35.4
 
