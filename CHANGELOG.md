@@ -1,5 +1,22 @@
 # Changes to the Mapbox Navigation SDK for iOS
 
+## 3.38.0-rc.1
+
+### Packaging
+
+* MapboxNavigationCore now requires [MapboxMaps v11.38.0-rc.1](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.38.0-rc.1)
+* MapboxNavigationCore now requires [MapboxNavigationNative v324.38.0-rc.1](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.38.0-rc.1)
+
+### Core Navigation
+
+* Fixed route alerts staying on the route after refresh stopped receiving updates and the SDK removed the expired incidents. The routes and route progress are now updated.
+* `RefreshingStatus.Events.Refreshing` is now sent when a route refresh request is sent, not when its result arrives.
+
+### Other changes
+
+* Renamed the `@_spi(ExperimentalMapboxAPI)` SPI to `@_spi(Experimental)` in MapboxDirections, MapboxNavigationCore, MapboxNavigationUIKit and MapboxNavigationCppRoadCameras. Replace `@_spi(ExperimentalMapboxAPI) import` with `@_spi(Experimental) import` to keep access to experimental APIs.
+* Raised the minimum supported iOS version to 15.0.
+
 ## 3.37.0
 
 ### Packaging
