@@ -1,6 +1,6 @@
 import Foundation
 
 extension Bundle {
-    public static let mapboxNavigationVersion: String = "3.38.0-SNAPSHOT-12-14--01-32.git-6ef5ee8"
+    public static let mapboxNavigationVersion: String = "3.39.0"
     public static let mapboxNavigationUXBundleIdentifier: String = "com.mapbox.navigationUX"
 }
