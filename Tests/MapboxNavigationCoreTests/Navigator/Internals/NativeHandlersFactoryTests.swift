@@ -85,6 +85,13 @@ final class NativeHandlersFactoryTests: XCTestCase {
         UserDefaults.standard.set(nil, forKey: customConfigKey)
     }
 
+    func testTelemetrySettingsContainSdkNameAndVersion() {
+        let settings = NativeHandlersFactory.telemetrySettings
+
+        XCTAssertEqual(settings.sdkName, Bundle.resolvedNavigationSDKName)
+        XCTAssertEqual(settings.sdkVersion, Bundle.mapboxNavigationVersion)
+    }
+
     func testCreateConfigHandleSettings() {
         let configHandle = factory.configHandle(by: ConfigFactorySpy.self)
         let settings = configHandle.mutableSettings()

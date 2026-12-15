@@ -366,13 +366,13 @@ extension MapboxNavigationProvider: MapboxNavigation {
     }
 
     public func eventsManager() -> NavigationEventsManager {
-        let telemetry = nativeHandlersFactory
-            .telemetry(eventsMetadataProvider: eventsMetadataProvider)
-        return _sharedEventsManager.mutate { _sharedEventsManager in
+        _sharedEventsManager.mutate { _sharedEventsManager in
             if let _sharedEventsManager {
                 return _sharedEventsManager
             }
             let eventsMetadataProvider = eventsMetadataProvider
+            let telemetry = nativeHandlersFactory
+                .telemetry(eventsMetadataProvider: eventsMetadataProvider)
             let eventsManager = coreConfig.__customEventsManager?() ?? NavigationEventsManager(
                 eventsMetadataProvider: eventsMetadataProvider,
                 telemetry: telemetry

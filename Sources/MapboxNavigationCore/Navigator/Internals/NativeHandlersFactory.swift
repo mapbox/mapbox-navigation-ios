@@ -311,7 +311,18 @@ final class NativeHandlersFactory: @unchecked Sendable {
         // TODO: The Nav SDK annotates `native` as MainActor, but telemetry can be
         // sent from the background thread. We should create Telemetry from the same thread
         // as it will later send feedback
-        navigator.native.getTelemetryForEventsMetadataProvider(eventsMetadataProvider)
+        navigator.native.configureTelemetry(
+            forEventsMetadataProvider: eventsMetadataProvider,
+            settings: Self.telemetrySettings
+        )
+        return navigator.native.getTelemetry()
+    }
+
+    static var telemetrySettings: TelemetrySettings {
+        TelemetrySettings(
+            sdkName: Bundle.resolvedNavigationSDKName,
+            sdkVersion: Bundle.mapboxNavigationVersion
+        )
     }
 }
 

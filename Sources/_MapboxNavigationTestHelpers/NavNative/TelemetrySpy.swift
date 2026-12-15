@@ -16,7 +16,11 @@ class TelemetrySpy: Telemetry {
 
     init() {
         let navigator = NativeNavigatorSpy()
-        let telemetry = navigator.getTelemetryForEventsMetadataProvider(EventsMetadataInterfaceSpy())
+        navigator.configureTelemetry(
+            forEventsMetadataProvider: EventsMetadataInterfaceSpy(),
+            settings: TelemetrySettings(sdkName: "", sdkVersion: "")
+        )
+        let telemetry = navigator.getTelemetry()
         self.returnedUserFeedbackHandle = telemetry.startBuildUserFeedbackMetadata()
     }
 
