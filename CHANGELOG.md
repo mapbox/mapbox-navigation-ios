@@ -17,6 +17,13 @@
 * Renamed the `@_spi(ExperimentalMapboxAPI)` SPI to `@_spi(Experimental)` in MapboxDirections, MapboxNavigationCore, MapboxNavigationUIKit and MapboxNavigationCppRoadCameras. Replace `@_spi(ExperimentalMapboxAPI) import` with `@_spi(Experimental) import` to keep access to experimental APIs.
 * Raised the minimum supported iOS version to 15.0.
 
+## 3.37.1
+
+### Packaging
+
+* MapboxNavigationCore now requires [MapboxMaps v11.37.1](https://github.com/mapbox/mapbox-maps-ios/releases/tag/11.37.1)
+* MapboxNavigationCore now requires [MapboxNavigationNative v324.37.1](https://github.com/mapbox/mapbox-navigation-native-ios/releases/tag/v324.37.1)
+
 ## 3.37.0
 
 ### Packaging
