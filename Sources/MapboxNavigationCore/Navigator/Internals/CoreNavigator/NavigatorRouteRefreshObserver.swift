@@ -57,6 +57,9 @@ class NavigatorRouteRefreshObserver: RouteRefreshObserver, @unchecked Sendable {
         }
     }
 
+    // The per-route callbacks above still deliver every refresh to the SDK.
+    func onRouteRefreshPass(for pass: RouteRefreshPass) {}
+
     /// Reports the native routes as refreshed. Without a leg index only the route-level data is updated.
     private func postRefreshedRoutes(for routeIdentifier: RouteIdentifier, legIndex: UInt32?) {
         let routeId = routeIdentifier.toRouteIdString()
