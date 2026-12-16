@@ -220,6 +220,17 @@ open class CarPlayNavigationViewController: UIViewController {
 
     private var isTraversingTunnel = false
 
+    /// Latest head unit appearance from `contentStyleChanged`, kept while the tunnel style overrides it.
+    var headUnitContentStyle: CPContentStyle?
+
+    private var currentContentStyle: CPContentStyle {
+        headUnitContentStyle ?? sessionConfiguration.contentStyle
+    }
+
+    private var isTunnelStyleActive: Bool {
+        usesNightStyleWhileInTunnel && isTraversingTunnel
+    }
+
     private var safeTrailingSpeedLimitViewConstraint: NSLayoutConstraint!
     private var trailingSpeedLimitViewConstraint: NSLayoutConstraint!
     private var safeLeadingSpeedLimitViewConstraint: NSLayoutConstraint!
@@ -379,35 +390,18 @@ open class CarPlayNavigationViewController: UIViewController {
     }
 
     /// Updates `CPMapTemplate.tripEstimateStyle` and `CPMapTemplate.guidanceBackgroundColor`.
-    func updateMapTemplateStyle() {
-        var currentUserInterfaceStyle = traitCollection.userInterfaceStyle
-//         Regardless of the user interface style that was set in CarPlay settings style that is
-//         currently used in `StyleManager` will have precedence. Precedence of the style over
-//         trait collection is required for custom cases (e.g. when user is driving through the tunnel).
-        if usesNightStyleWhileInTunnel,
-           isTraversingTunnel,
-           let styleType = styleManager?.currentStyleType
-        {
-            switch styleType {
-            case .day:
-                currentUserInterfaceStyle = .light
-            case .night:
-                currentUserInterfaceStyle = .dark
-            }
-        }
-
+    func updateMapTemplateStyle(contentStyle: CPContentStyle? = nil) {
+        let interfaceStyle = guidanceInterfaceStyle(contentStyle: contentStyle)
+        let traits = carPlayTraits(interfaceStyle)
+        // CarPlay copies the color it is given and does not retint a previously resolved value when the
+        // head unit theme changes, so a delegate-supplied dynamic color is resolved here too.
         let backgroundColor = delegate?.carPlayNavigationViewController(
             self,
-            guidanceBackgroundColorFor: currentUserInterfaceStyle
-        )
-        switch currentUserInterfaceStyle {
-        case .dark:
-            mapTemplate.guidanceBackgroundColor = backgroundColor ?? .black
-            mapTemplate.tripEstimateStyle = .dark
-        default:
-            mapTemplate.guidanceBackgroundColor = backgroundColor ?? .white
-            mapTemplate.tripEstimateStyle = .light
-        }
+            guidanceBackgroundColorFor: interfaceStyle
+        )?.resolvedColor(with: traits)
+        let semanticBackground = UIColor.systemBackground.resolvedColor(with: traits)
+        mapTemplate.guidanceBackgroundColor = backgroundColor ?? semanticBackground
+        mapTemplate.tripEstimateStyle = interfaceStyle == .dark ? .dark : .light
     }
 
     // MARK: Collecting User Feedback
@@ -621,6 +615,7 @@ open class CarPlayNavigationViewController: UIViewController {
     }
 
     private var currentVisualInstruction: VisualInstructionBanner?
+    private var renderedManeuverInterfaceStyle: UIUserInterfaceStyle?
     private let core: MapboxNavigation
     private var navigationRoutes: NavigationRoutes
     private let accessToken: String
@@ -708,7 +703,7 @@ open class CarPlayNavigationViewController: UIViewController {
     override open func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
 
-        applyStyleIfNeeded(sessionConfiguration.contentStyle)
+        applyStyleIfNeeded(currentContentStyle)
     }
 
     override public func viewWillDisappear(_ animated: Bool) {
@@ -736,6 +731,10 @@ open class CarPlayNavigationViewController: UIViewController {
     }
 
     func applyStyleIfNeeded(_ contentStyle: CPContentStyle) {
+        // While traversing a tunnel with night style enabled, the head unit's appearance is recorded
+        // (`headUnitContentStyle`) but not applied; `checkTunnelState` applies it once the tunnel ends.
+        guard !isTunnelStyleActive else { return }
+
         if contentStyle.contains(.dark) {
             styleManager?.applyStyle(type: .night)
         } else if contentStyle.contains(.light) {
@@ -916,10 +915,10 @@ open class CarPlayNavigationViewController: UIViewController {
 
     var tunnelAuthority: TunnelAuthority = .liveValue
 
-    private func checkTunnelState(at location: CLLocation, along progress: RouteProgress) {
+    func checkTunnelState(at location: CLLocation, along progress: RouteProgress) {
         let inTunnel = tunnelAuthority.isInTunnel(location, progress)
 
-//         Entering tunnel
+        // Entering tunnel
         if !isTraversingTunnel, inTunnel {
             isTraversingTunnel = true
 
@@ -928,6 +927,8 @@ open class CarPlayNavigationViewController: UIViewController {
             {
                 styleManager?.applyStyle(type: .night)
             }
+            updateMapTemplateStyle()
+            updateManeuvers()
         }
 
         // Exiting tunnel
@@ -935,7 +936,9 @@ open class CarPlayNavigationViewController: UIViewController {
             isTraversingTunnel = false
             styleManager?.timeOfDayChanged()
 
-            applyStyleIfNeeded(sessionConfiguration.contentStyle)
+            applyStyleIfNeeded(currentContentStyle)
+            updateMapTemplateStyle()
+            updateManeuvers()
         }
     }
 
@@ -977,12 +980,19 @@ open class CarPlayNavigationViewController: UIViewController {
         }
     }
 
-    func updateManeuvers() {
+    func updateManeuvers(contentStyle: CPContentStyle? = nil) {
+        let interfaceStyle = guidanceInterfaceStyle(contentStyle: contentStyle)
         guard let routeProgress = core.navigation().currentRouteProgress?.routeProgress,
               let visualInstruction = routeProgress.currentLegProgress.currentStepProgress.currentVisualInstruction,
-              visualInstruction != currentVisualInstruction
+              Self.shouldRefreshManeuvers(
+                  instructionChanged: visualInstruction != currentVisualInstruction,
+                  renderedStyle: renderedManeuverInterfaceStyle,
+                  interfaceStyle: interfaceStyle
+              )
         else { return }
         currentVisualInstruction = visualInstruction
+        renderedManeuverInterfaceStyle = interfaceStyle
+        let guidanceTraits = carPlayTraits(interfaceStyle)
         let step = routeProgress.currentLegProgress.currentStep
         let primaryManeuver = CPManeuver()
         let distance = localized(measurement: Measurement(distance: step.distance))
@@ -991,9 +1001,6 @@ open class CarPlayNavigationViewController: UIViewController {
             timeRemaining: step.expectedTravelTime
         )
 
-        if #available(iOS 15.4, *) {
-            primaryManeuver.cardBackgroundColor = #colorLiteral(red: 0.07450980392, green: 0.3137254902, blue: 0.7843137255, alpha: 1)
-        }
         // Just incase, set some default text
         var text = visualInstruction.primaryInstruction.text ?? step.instructions
         if let secondaryText = visualInstruction.secondaryInstruction?.text {
@@ -1001,10 +1008,11 @@ open class CarPlayNavigationViewController: UIViewController {
         }
         primaryManeuver.instructionVariants = [text]
 
-        // Add maneuver arrow
-        primaryManeuver.symbolSet = visualInstruction.primaryInstruction.maneuverImageSet(
+        // Draw the arrow for the appearance CarPlay is showing now. The bitmap is not updated in place.
+        primaryManeuver.symbolImage = visualInstruction.primaryInstruction.maneuverSymbolImage(
             side: visualInstruction.drivingSide,
-            visualInstruction: visualInstruction.primaryInstruction
+            visualInstruction: visualInstruction.primaryInstruction,
+            traits: guidanceTraits
         )
 
         let junctionImage = guidanceViewManeuverRepresentation(for: visualInstruction)
@@ -1027,23 +1035,11 @@ open class CarPlayNavigationViewController: UIViewController {
             imageRendererFormat.scale = window.screen.scale
         }
 
-        // Regardless of the user interface style that was set in CarPlay settings, whenever user
-        // is driving through the tunnel - switch to dark user interface style.
-        var traitCollection: UITraitCollection? = nil
-        if usesNightStyleWhileInTunnel,
-           isTraversingTunnel
-        {
-            traitCollection = UITraitCollection(traitsFrom: [
-                UITraitCollection(userInterfaceIdiom: .carPlay),
-                UITraitCollection(userInterfaceStyle: .dark),
-            ])
-        }
-
         if let attributedPrimary = visualInstruction.primaryInstruction.carPlayManeuverLabelAttributedText(
             bounds: bounds,
             shieldHeight: shieldHeight,
             window: carPlayManager.carWindow,
-            traitCollection: traitCollection,
+            traitCollection: guidanceTraits,
             instructionLabelType: PrimaryLabel.self
         ) {
             let instruction = NSMutableAttributedString(attributedString: attributedPrimary)
@@ -1052,7 +1048,7 @@ open class CarPlayNavigationViewController: UIViewController {
                 bounds: bounds,
                 shieldHeight: shieldHeight,
                 window: carPlayManager.carWindow,
-                traitCollection: traitCollection,
+                traitCollection: guidanceTraits,
                 instructionLabelType: SecondaryLabel.self
             ) {
                 instruction.append(NSAttributedString(string: "\n"))
@@ -1073,18 +1069,22 @@ open class CarPlayNavigationViewController: UIViewController {
             let tertiaryManeuver = CPManeuver()
             if tertiaryInstruction.containsLaneIndications {
                 // add lanes visual banner
-                if let imageSet = visualInstruction.tertiaryInstruction?.lanesImageSet(
+                if let lanesImage = visualInstruction.tertiaryInstruction?.lanesSymbolImage(
                     side: visualInstruction.drivingSide,
                     direction: visualInstruction.primaryInstruction.maneuverDirection,
-                    scale: (carPlayManager.carWindow?.screen ?? UIScreen.main).scale
+                    scale: (carPlayManager.carWindow?.screen ?? UIScreen.main).scale,
+                    traits: guidanceTraits
                 ) {
-                    tertiaryManeuver.symbolSet = imageSet
+                    tertiaryManeuver.symbolImage = lanesImage
                 }
 
                 tertiaryManeuver.userInfo = tertiaryInstruction
             } else {
                 // add tertiary maneuver text
-                tertiaryManeuver.symbolSet = tertiaryInstruction.maneuverImageSet(side: visualInstruction.drivingSide)
+                tertiaryManeuver.symbolImage = tertiaryInstruction.maneuverSymbolImage(
+                    side: visualInstruction.drivingSide,
+                    traits: guidanceTraits
+                )
 
                 if let text = tertiaryInstruction.text {
                     tertiaryManeuver.instructionVariants = [text]
@@ -1094,7 +1094,7 @@ open class CarPlayNavigationViewController: UIViewController {
                     shieldHeight: shieldHeight,
                     window: carPlayManager
                         .carWindow,
-                    traitCollection: traitCollection
+                    traitCollection: guidanceTraits
                 ) {
                     let attributedTertiary = NSMutableAttributedString(attributedString: attributedTertiary)
                     attributedTertiary.canonicalizeAttachments(
@@ -1118,6 +1118,44 @@ open class CarPlayNavigationViewController: UIViewController {
         }
 
         carSession.upcomingManeuvers = maneuvers
+    }
+
+    /// Same visual instruction still has to be redrawn when the head unit changes appearance.
+    /// CarPlay keeps the bitmap and attributed string from the previous update.
+    static func shouldRefreshManeuvers(
+        instructionChanged: Bool,
+        renderedStyle: UIUserInterfaceStyle?,
+        interfaceStyle: UIUserInterfaceStyle
+    ) -> Bool {
+        instructionChanged || renderedStyle != interfaceStyle
+    }
+
+    /// Appearance used to resolve semantic guidance colors.
+    ///
+    /// Tunnel day/night style wins over the head unit. Otherwise an explicit CarPlay content style wins over the view
+    /// trait collection, because a theme change can arrive through `CPSessionConfiguration` without a trait update.
+    func guidanceInterfaceStyle(contentStyle: CPContentStyle? = nil) -> UIUserInterfaceStyle {
+        if isTunnelStyleActive,
+           let styleType = styleManager?.currentStyleType
+        {
+            return styleType == .night ? .dark : .light
+        }
+
+        let contentStyle = contentStyle ?? currentContentStyle
+        if contentStyle.contains(.dark) {
+            return .dark
+        }
+        if contentStyle.contains(.light) {
+            return .light
+        }
+        return traitCollection.userInterfaceStyle == .dark ? .dark : .light
+    }
+
+    private func carPlayTraits(_ style: UIUserInterfaceStyle) -> UITraitCollection {
+        UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceIdiom: .carPlay),
+            UITraitCollection(userInterfaceStyle: style),
+        ])
     }
 
     /// Returns guidance view image representation if it's present in the current visual instruction.
@@ -1307,7 +1345,10 @@ extension CarPlayNavigationViewController: CPSessionConfigurationDelegate {
         _ sessionConfiguration: CPSessionConfiguration,
         contentStyleChanged contentStyle: CPContentStyle
     ) {
+        headUnitContentStyle = contentStyle
         applyStyleIfNeeded(contentStyle)
+        updateMapTemplateStyle(contentStyle: contentStyle)
+        updateManeuvers(contentStyle: contentStyle)
     }
 }
 

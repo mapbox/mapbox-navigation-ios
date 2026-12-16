@@ -594,45 +594,16 @@ open class DayStyle: Style {
     /// Applies default styling for lane views, exit views and shields on CarPlay versions that support light and dark
     /// appearance changes.
     func applyCarPlayManeuversStyling(for traitCollection: UITraitCollection) {
-        // On CarPlay, `ExitView` and `GenericRouteShield` styling depends on `UIUserInterfaceStyle`,
-        // which was set on CarPlay external screen.
-        // In case if it was set to `UIUserInterfaceStyle.light` white color will be used, otherwise
-        // black.
-        // Due to iOS issue (`UIScreen.screens` returns CarPlay screen `traitCollection`
-        // property of which returns incorrect value), this property has to be taken from callbacks
-        // similar to: `UITraitEnvironment.traitCollectionDidChange(_:)`, or by creating `UITraitCollection`
-        // directly.
-        let defaultInstructionColor: UIColor
-        let defaultInstructionHighlightedColor: UIColor
-
-        let defaultLaneViewPrimaryColor: UIColor
-        let defaultLaneViewSecondaryColor: UIColor
-
-        let defaultLaneArrowPrimaryHighlightedColor: UIColor
-        let defaultLaneArrowSecondaryHighlightedColor: UIColor
-
-        switch traitCollection.userInterfaceStyle {
-        case .light, .unspecified:
-            defaultInstructionColor = UIColor.black
-            defaultInstructionHighlightedColor = UIColor.white
-
-            defaultLaneViewPrimaryColor = .defaultLaneArrowPrimary
-            defaultLaneViewSecondaryColor = .defaultLaneArrowSecondary
-
-            defaultLaneArrowPrimaryHighlightedColor = .defaultLaneArrowPrimaryHighlighted
-            defaultLaneArrowSecondaryHighlightedColor = .defaultLaneArrowSecondaryHighlighted
-        case .dark:
-            defaultInstructionColor = UIColor.white
-            defaultInstructionHighlightedColor = UIColor.black
-
-            defaultLaneViewPrimaryColor = #colorLiteral(red: 1, green: 1, blue: 1, alpha: 1)
-            defaultLaneViewSecondaryColor = #colorLiteral(red: 0.4198532104, green: 0.4398920536, blue: 0.4437610507, alpha: 1)
-
-            defaultLaneArrowPrimaryHighlightedColor = .defaultLaneArrowPrimaryHighlighted
-            defaultLaneArrowSecondaryHighlightedColor = .defaultLaneArrowSecondaryHighlighted
-        @unknown default:
-            fatalError("Unknown userInterfaceStyle.")
-        }
+        // On CarPlay, `ExitView` and `GenericRouteShield` styling depends on `UIUserInterfaceStyle`.
+        // Resolve semantic colors (`label`, `secondaryLabel`) against an explicit CarPlay trait
+        // collection. `UIScreen.screens` reports the wrong style for the CarPlay screen, so the
+        // traits have to come from `traitCollectionDidChange` or from a collection built here.
+        let defaultInstructionColor = UIColor.label.resolvedColor(with: traitCollection)
+        let defaultInstructionHighlightedColor = UIColor.systemBackground.resolvedColor(with: traitCollection)
+        let defaultLaneViewPrimaryColor = UIColor.label.resolvedColor(with: traitCollection)
+        let defaultLaneViewSecondaryColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection)
+        let defaultLaneArrowPrimaryHighlightedColor = UIColor.defaultLaneArrowPrimaryHighlighted
+        let defaultLaneArrowSecondaryHighlightedColor = UIColor.defaultLaneArrowSecondaryHighlighted
 
         ExitView.appearance(for: traitCollection).backgroundColor = .clear
         ExitView.appearance(for: traitCollection).borderWidth = 1.0

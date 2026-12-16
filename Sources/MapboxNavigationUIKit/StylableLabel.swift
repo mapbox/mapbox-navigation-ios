@@ -6,9 +6,17 @@ open class StylableLabel: UILabel {
     // Workaround the fact that UILabel properties are not marked with UI_APPEARANCE_SELECTOR.
     @objc open dynamic var normalTextColor: UIColor = .black {
         didSet {
+            hasAssignedNormalTextColor = true
             update()
         }
     }
+
+    /// Whether `normalTextColor` was ever assigned, by code or by a `UIAppearance` proxy.
+    ///
+    /// The `.black` default is an ordinary color, so it can't tell "nothing was customized" apart from a customer
+    /// who explicitly chose black. Property initializers don't run `didSet`, so this stays `false` until
+    /// something really assigns the property.
+    private(set) var hasAssignedNormalTextColor = false
 
     @objc open dynamic var normalFont: UIFont = .systemFont(ofSize: 16) {
         didSet {
