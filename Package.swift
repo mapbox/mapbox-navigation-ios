@@ -4,9 +4,9 @@
 import PackageDescription
 import Foundation
 
-let navNativeVersion: Version = "324.32.6"
-let mapsVersion: Version = "11.32.6"
-let navsdkVersion: Version = "0.32.6"
+let navNativeVersion: Version = "324.32.7"
+let mapsVersion: Version = "11.32.7"
+let navsdkVersion: Version = "0.32.7"
 
 let mapboxMapsPackage = mapsVersion.description.contains("SNAPSHOT")
     ? "mapbox-maps-ios-binary"
