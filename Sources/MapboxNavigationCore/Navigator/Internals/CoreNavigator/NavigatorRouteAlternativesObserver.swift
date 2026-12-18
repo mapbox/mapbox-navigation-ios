@@ -29,6 +29,10 @@ class NavigatorRouteAlternativesObserver: RouteAlternativesObserver {
         )
     }
 
+    func onNoAlternativesForTrigger(forTriggerReason _: String, stationId _: String?) {
+        // do nothing
+    }
+
     func onOnlinePrimaryRouteAvailable(forOnlinePrimaryRoute onlinePrimaryRoute: RouteInterface) {
         let userInfo: [NativeNavigator.NotificationUserInfoKey: Any] = [
             .coincideOnlineRouteKey: onlinePrimaryRoute,
