@@ -325,9 +325,9 @@ class MapViewTests: TestCase {
         // resolve the default styles to a local empty style (TestCase), which has no style
         // URI for a tileset descriptor to be derived from.
         mapboxMap.styleURI = .streets
-        XCTAssertNotNil(mapView.tilesetDescriptor(zoomRange: 3...10))
+        XCTAssertNotNil(mapboxMap.tilesetDescriptor(zoomRange: 3...10))
 
         mapboxMap.styleURI = StyleURI(rawValue: "https://url")
-        XCTAssertNil(mapView.tilesetDescriptor(zoomRange: 3...10), "Should ignore non mapbox sources")
+        XCTAssertNil(mapboxMap.tilesetDescriptor(zoomRange: 3...10), "Should ignore non mapbox sources")
     }
 }

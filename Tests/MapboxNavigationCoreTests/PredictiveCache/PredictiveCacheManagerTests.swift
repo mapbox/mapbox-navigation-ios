@@ -188,6 +188,24 @@ final class PredictiveCacheManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testCreateMapControllerFromMapboxMap() {
+        predictiveCacheConfig.predictiveCacheSearchConfig = nil
+        let manager = PredictiveCacheManager(predictiveCacheOptions: predictiveCacheConfig, tileStore: tileStore)
+        manager.attach(navigator)
+
+        manager.updateMapControllers(mapboxMap: mapView.mapboxMap)
+
+        let expectedMapOptions = predictiveCacheConfig.predictiveCacheMapsConfig.locationConfig
+        XCTAssertNotNil(manager.mapController)
+        XCTAssertEqual(navNavigator.passedTileStore, tileStore)
+        XCTAssertEqual(navNavigator.passedDescriptors?.count, 1)
+        XCTAssertEqual(
+            navNavigator.passedDescriptorsTrackerOptions?.routeBufferRadius,
+            UInt32(expectedMapOptions.routeBufferRadius)
+        )
+    }
+
+    @MainActor
     func testCreateMapControllerWhenNavigatorAttachesAfterMap() {
         predictiveCacheConfig.predictiveCacheSearchConfig = nil
         let manager = PredictiveCacheManager(predictiveCacheOptions: predictiveCacheConfig, tileStore: tileStore)

@@ -184,13 +184,13 @@ extension MapView {
     }
 }
 
-extension MapView {
+extension MapboxMap {
     /// Returns a tileset descriptor for current map style.
     ///
     /// - parameter zoomRange: Closed range zoom level for the tile package.
-    /// - returns: A tileset descriptor.
+    /// - returns: A tileset descriptor, or `nil` if the style isn't loaded from a `mapbox://` URL.
     func tilesetDescriptor(zoomRange: ClosedRange<UInt8>) -> TilesetDescriptor? {
-        guard let styleURI = mapboxMap.styleURI,
+        guard let styleURI,
               URL(string: styleURI.rawValue)?.scheme == "mapbox"
         else { return nil }
 

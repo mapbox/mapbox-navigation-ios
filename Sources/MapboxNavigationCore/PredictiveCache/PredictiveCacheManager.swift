@@ -8,6 +8,7 @@ import MapboxNavigationNative_Private
 ///
 /// Typically, you initialize an instance of this class and retain it as long as caching is required. Pass
 /// ``MapboxNavigationProvider/predictiveCacheManager`` to your ``NavigationMapView`` instance to use predictive cache.
+/// With any other map, such as a SwiftUI `Map`, call ``updateMapControllers(mapboxMap:)`` each time it loads a style.
 /// - Note: This object uses global tile store configuration from ``CoreConfig/predictiveCacheConfig``.
 public class PredictiveCacheManager {
     private let predictiveCacheOptions: PredictiveCacheConfig
@@ -29,10 +30,25 @@ public class PredictiveCacheManager {
         self.tileStore = tileStore
     }
 
+    /// Starts caching the map tiles of the style that `mapView` shows.
+    ///
+    /// Call it again each time the map loads a new style.
+    /// - Parameter mapView: The map view whose style tiles to cache.
     @MainActor
     public func updateMapControllers(mapView: MapView) {
+        updateMapControllers(mapboxMap: mapView.mapboxMap)
+    }
+
+    /// Starts caching the map tiles of the style that `mapboxMap` shows.
+    ///
+    /// Use it with a SwiftUI `Map`, which gives access to its `MapboxMap` through `MapReader` but not to its
+    /// `MapView`. Call it again each time the map loads a new style, for example from `Map.onStyleLoaded(action:)`.
+    /// Only styles loaded from a `mapbox://` URL are cached.
+    /// - Parameter mapboxMap: The map whose style tiles to cache.
+    @MainActor
+    public func updateMapControllers(mapboxMap: MapboxMap) {
         let mapsOptions = predictiveCacheOptions.predictiveCacheMapsConfig
-        let tilesetDescriptor = mapView.tilesetDescriptor(zoomRange: mapsOptions.zoomRange)
+        let tilesetDescriptor = mapboxMap.tilesetDescriptor(zoomRange: mapsOptions.zoomRange)
         mapTilesetDescriptor = tilesetDescriptor
         mapController = createMapController(tilesetDescriptor)
     }
