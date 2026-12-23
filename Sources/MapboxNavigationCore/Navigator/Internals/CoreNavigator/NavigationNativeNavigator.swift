@@ -93,12 +93,12 @@ final class NavigationNativeNavigator: @unchecked Sendable {
         }
     }
 
-    func setElectronicHorizonObserverFor(
-        _ observer: ElectronicHorizonObserver?,
+    func removeElectronicHorizonObserver(
+        _ observer: ElectronicHorizonObserver,
         completion: Completion? = nil
     ) {
         withNavigator {
-            $0.setElectronicHorizonObserverFor(observer)
+            $0.removeElectronicHorizonObserver(for: observer)
             completion?()
         }
     }

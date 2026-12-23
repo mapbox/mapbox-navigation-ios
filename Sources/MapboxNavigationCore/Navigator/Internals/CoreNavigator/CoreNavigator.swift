@@ -163,7 +163,8 @@ final class NativeNavigator: CoreNavigator, @unchecked Sendable {
     // MARK: - Subscriptions
 
     private weak var navigatorStatusObserver: NavigatorStatusObserver?
-    private weak var navigatorElectronicHorizonObserver: NavigatorElectronicHorizonObserver?
+    /// Kept to remove exactly this observer later. Other components may observe the same native navigator.
+    private var navigatorElectronicHorizonObserver: NavigatorElectronicHorizonObserver?
     private weak var navigatorAlternativesObserver: NavigatorRouteAlternativesObserver?
     private weak var navigatorRouteRefreshObserver: NavigatorRouteRefreshObserver?
 
@@ -318,9 +319,12 @@ final class NativeNavigator: CoreNavigator, @unchecked Sendable {
     ) {
         isSubscribedToElectronicHorizon = true
 
+        if let previousObserver = navigatorElectronicHorizonObserver {
+            navigator.native.removeElectronicHorizonObserver(for: previousObserver)
+        }
         let observer = NavigatorElectronicHorizonObserver()
         navigatorElectronicHorizonObserver = observer
-        navigator.native.setElectronicHorizonObserverFor(observer)
+        navigator.native.addElectronicHorizonObserver(for: observer)
         electronicHorizonConfig = config
     }
 
@@ -331,7 +335,10 @@ final class NativeNavigator: CoreNavigator, @unchecked Sendable {
 
     private func stopUpdatingElectronicHorizon(on navigator: NavigationNativeNavigator) {
         isSubscribedToElectronicHorizon = false
-        navigator.setElectronicHorizonObserverFor(nil)
+        if let observer = navigatorElectronicHorizonObserver {
+            navigator.removeElectronicHorizonObserver(observer)
+            navigatorElectronicHorizonObserver = nil
+        }
         electronicHorizonConfig = nil
     }
 
